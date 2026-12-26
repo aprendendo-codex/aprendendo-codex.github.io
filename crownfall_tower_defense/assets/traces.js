@@ -2,7 +2,7 @@
 
 // Only confirmed tower impacts reach this layer. All coordinates are on the
 // ground plane so the marks stay put across resizes, lighting changes and waves.
-function createBattleTraces({scene,model,under,X,Z,towerSlots,noise}){
+function createBattleTraces({projection,scene,model,under,X,Z,towerSlots,noise}){
   const {sin,cos,PI}=Math,tau=PI*2;
   const marks=[],arrows=[],stones=[],stamps=[];
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -136,14 +136,14 @@ function createBattleTraces({scene,model,under,X,Z,towerSlots,noise}){
     if(marks.length){
       under.save();
       // Cut out the circular pads so no scar obscures an upgrade or build spot.
-      under.beginPath();under.rect(0,0,2*X(220),2*Z(360));
+      under.beginPath();under.rect(0,0,under.canvas.clientWidth,under.canvas.clientHeight);
       for(const p of towerSlots){
-        under.moveTo(X(p.x)+20*S,Z(p.y));
-        under.ellipse(X(p.x),Z(p.y),20*S,16*S,0,0,tau);
+        under.moveTo(X(p.x,p.y)+20*projection.scaleAt(p.y),Z(p.x,p.y));
+        under.ellipse(X(p.x,p.y),Z(p.x,p.y),20*projection.scaleAt(p.y),20*projection.scaleAt(p.y)*projection.depth,0,0,tau);
       }
       under.clip('evenodd');
       for(const m of marks){
-        under.save();under.translate(X(m.x),Z(m.z));under.scale(S,S*.8);under.rotate(m.angle);
+        under.save();under.translate(X(m.x,m.z),Z(m.x,m.z));under.scale(S,S*projection.depth);under.rotate(m.angle);
         under.globalAlpha=fade(m)*(m.bomb?.78:.68);
         under.drawImage(m.sprite,-m.size,-m.size,2*m.size,2*m.size);
         if(!reduced.matches&&m.age<1.5){
@@ -162,7 +162,7 @@ function createBattleTraces({scene,model,under,X,Z,towerSlots,noise}){
       if(s.age<0)continue;
       const r=s.size*S;
       under.save();under.globalAlpha=fade(s)*.85;
-      under.translate(X(s.x),Z(s.z));under.scale(r,r*.76);
+      under.translate(X(s.x,s.z),Z(s.x,s.z));under.scale(r,r*.95*projection.depth);
       under.fillStyle='#351a16a8';under.beginPath();under.ellipse(.38,.38,1.25,.81,0,0,tau);under.fill();
       const hop=reduced.matches?0:Math.max(0,1-s.age/.31)*Math.abs(sin(s.age*22))*2;
       under.translate(0,-hop);under.rotate(s.angle);
@@ -181,8 +181,8 @@ function createBattleTraces({scene,model,under,X,Z,towerSlots,noise}){
       pose.updateMatrix();shafts.setMatrixAt(i,pose.matrix);
       under.globalAlpha=size*.52;
       under.strokeStyle='#402225';under.lineWidth=S*1.7;
-      under.beginPath();under.moveTo(X(a.x),Z(a.z));
-      under.lineTo(X(a.x+size*(direction.x*18+10)),Z(a.z+size*(direction.z*18+3)));under.stroke();
+      under.beginPath();under.moveTo(X(a.x,a.z),Z(a.x,a.z));
+      under.lineTo(X(a.x+size*(direction.x*18+10),a.z+size*(direction.z*18+3)),Z(a.x+size*(direction.x*18+10),a.z+size*(direction.z*18+3)));under.stroke();
     }
     if(shafts){
       shafts.count=arrows.length;shafts.visible=!!arrows.length;

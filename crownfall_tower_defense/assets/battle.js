@@ -55,6 +55,7 @@ function healthColor(ratio) {
   const PATH_CENTER = PATH_LEFT + PATH_WIDTH / 2;
   const PATH_TOP_OFFSET = 96;
   const BASE_Y = FIELD_HEIGHT - 58;
+  const GATE_LINE = BASE_Y - 8;
   const CONVERGE_Y = BASE_Y - 150;
   // Ranged units should stay safely behind the frontline guardians
   const BACKLINE_MIN_FROM_BOTTOM_GUARDIAN = 44; // px below the bottom-most guardian
@@ -862,6 +863,7 @@ function healthColor(ratio) {
   }
   function positionInspector() {
     if (towerButton) positionPopup(inspector,towerButton);
+    if (openPad) positionPopup(padShop,openPad.button);
   }
   new ResizeObserver(positionInspector).observe(inspector);
 
@@ -1554,6 +1556,8 @@ function healthColor(ratio) {
       if (!soldier || soldier.removed) {
         continue;
       }
+      // Separation and backline spacing must not push a unit into the wall.
+      soldier.y = Math.min(soldier.y, GATE_LINE);
       setEntityPosition(soldier.element, soldier.x, soldier.y);
     }
   }
@@ -2387,7 +2391,7 @@ function healthColor(ratio) {
       const offset = Math.ceil(column / 2) * (column % 2 ? 24 : -24);
       return {
         x: PATH_CENTER + offset,
-        y: BASE_Y - (melee ? 52 : 8) - Math.min(2, Math.floor(index / 9)) * 16,
+        y: GATE_LINE - (melee ? 44 : 0) - Math.min(2, Math.floor(index / 9)) * 16,
       };
     }
     const anchor = findRetreatAnchor();

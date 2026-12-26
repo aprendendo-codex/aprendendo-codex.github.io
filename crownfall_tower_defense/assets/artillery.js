@@ -2,7 +2,7 @@
 
 // The simulation owns projectiles. This view takes a snapshot of the release
 // point and follows each live shot until a confirmed hit or cancellation.
-function createArtillery({model,armory,scene,ctx,under,X,Z,line,circle,shadow,towerSlots,fires=[]}){
+function createArtillery({projection,model,armory,scene,ctx,under,X,Z,line,circle,shadow,towerSlots,fires=[]}){
   const T=THREE,{PI,sin,cos}=Math,tau=PI*2;
   const brass='#a05a21',gold='#ffb936',gilt='#ffe68a';
   const clamp=n=>Math.max(0,Math.min(1,n));
@@ -83,7 +83,7 @@ function createArtillery({model,armory,scene,ctx,under,X,Z,line,circle,shadow,to
   }
 
   const shots=new Map(),pending=new WeakMap(),effects=[];
-  const traces=createBattleTraces({scene,model,under,X,Z,towerSlots,noise});
+  const traces=createBattleTraces({projection,scene,model,under,X,Z,towerSlots,noise});
   const pool={arrow:[],cannon:[],sniper:[],rapid:[],heavy:[],fire:[]};
   let serial=0,scale=1,clock=0;
   function fire(tower,target,p){
@@ -145,7 +145,7 @@ function createArtillery({model,armory,scene,ctx,under,X,Z,line,circle,shadow,to
       ammo.position.set(0,16,-4-13*pull);
       ammo.rotation.x=.12;
       head.localToWorld(tip.set(0,20,2));
-      glow(X(tip.x),Z(tip.z,tip.y),scale*(6+5*ammo.scale.x),'#54faffdc');
+      glow(X(tip.x,tip.z,tip.y),Z(tip.x,tip.z,tip.y),scale*(6+5*ammo.scale.x),'#54faffdc');
       if(shot)head.localToWorld(shot.origin.set(0,17,-22));
     }
   }
@@ -173,12 +173,12 @@ function createArtillery({model,armory,scene,ctx,under,X,Z,line,circle,shadow,to
       else head.material.emissive.setRGB(.063+.33*pulse+.08*charge,.003+.22*pulse,.29+.48*charge+.93*pulse);
       const core=head.localToWorld(new T.Vector3(0,13,0));
       if(shot)shot.origin.copy(core);
-      const x=X(core.x),y=Z(core.z,core.y);
+      const x=X(core.x,core.z,core.y),y=Z(core.x,core.z,core.y);
       glow(x,y,(16+7*charge+12*pulse)*S,pulse>.3?'#d6f4ffcc':chain?'#39fffaad':'#cb6eff98');
       for(let i=0;i<2;i++){
         if(chain){
           head.localToWorld(tip.set((i?1:-1)*11,32,0));
-          lightning(x,y,X(tip.x),Z(tip.z,tip.y),tower.x+i,.84,false,true);
+          lightning(x,y,X(tip.x,tip.z,tip.y),Z(tip.x,tip.z,tip.y),tower.x+i,.84,false,true);
           continue;
         }
         const a=phase*1.4+i*PI;
@@ -207,9 +207,9 @@ function createArtillery({model,armory,scene,ctx,under,X,Z,line,circle,shadow,to
         flame.scale.y=1.16+.25*sin(phase)+.19*sin(phase*1.65)+pulse*.8;
         flame.rotation.z=.17*cos(phase*.8);
         flame.localToWorld(tip.set(0,8,0));
-        glow(X(tip.x),Z(tip.z,tip.y),13*scale,'#ff7419ce');
+        glow(X(tip.x,tip.z,tip.y),Z(tip.x,tip.z,tip.y),13*scale,'#ff7419ce');
         const spark=(phase/8)%1;
-        circle(ctx,X(tip.x+sin(phase)*3),Z(tip.z,tip.y+spark*14),scale*(2-spark),'#ffef79');
+        circle(ctx,X(tip.x+sin(phase)*3,tip.z,tip.y+spark*14),Z(tip.x+sin(phase)*3,tip.z,tip.y+spark*14),scale*(2-spark),'#ffef79');
       }
       if(shot){
         shot.origin.set(0,0,heavy?-35:fire?-24:-20);
@@ -286,17 +286,17 @@ function createArtillery({model,armory,scene,ctx,under,X,Z,line,circle,shadow,to
       sniper?3:Math.min(bomb?68:11,shot.range*(bomb ? .42 : .075));
     const x=p.x+(origin.x-p.fromX)*(1-q),z=p.y+(origin.z-p.fromY)*(1-q);
     const y=origin.y+(16-origin.y)*q+4*arch*q*(1-q);
-    const sx=X(x),sy=Z(z,y);
+    const sx=X(x,z,y),sy=Z(x,z,y);
     if(storm){
       if(id==='tempest'){
         // Lift the charge into a cloud above the moving target.
-        const h=Z(z,y+95*q);
-        lightning(X(origin.x),Z(origin.z,origin.y),sx,h,shot.seed,.74,true);
+        const h=Z(x,z,y+95*q);
+        lightning(X(origin.x,origin.z,origin.y),Z(origin.x,origin.z,origin.y),sx,h,shot.seed,.74,true);
         cloud(sx,h,shot.seed,q);
         glow(sx,h,scale*17,'#ecb5ff');
         return;
       }
-      lightning(X(origin.x),Z(origin.z,origin.y),sx,sy,shot.seed,1,true,id==='chain');
+      lightning(X(origin.x,origin.z,origin.y),Z(origin.x,origin.z,origin.y),sx,sy,shot.seed,1,true,id==='chain');
       glow(sx,sy,15*scale,'#97dfff');
       circle(ctx,sx,sy,2.6*scale,'#fff');
       return;
@@ -313,7 +313,7 @@ function createArtillery({model,armory,scene,ctx,under,X,Z,line,circle,shadow,to
     mesh.scale.setScalar(bomb?1:rapid?.68:.8);
     if(!bomb)mesh.position.addScaledVector(dir,-8);
     else mesh.rotateX(shot.age*9);
-    shadow(sx,Z(z),scale*(bomb?9:4));
+    shadow(sx,Z(x,z),scale*(bomb?9:4));
     const trail=shot.trail;
     for(const pt of trail)pt.age+=dt;
     while(trail.length&&trail[0].age>(bomb ? .19 : .115))trail.shift();
@@ -325,27 +325,27 @@ function createArtillery({model,armory,scene,ctx,under,X,Z,line,circle,shadow,to
         const f=pt.age/.19;
         ctx.globalAlpha=.44*(1-f);
         if(fire){
-          const px=X(pt.x),py=Z(pt.z,pt.y+f*10);
+          const px=X(pt.x,pt.z,pt.y+f*10),py=Z(pt.x,pt.z,pt.y+f*10);
           circle(ctx,px,py,(9-6*f)*scale,f<.35?'#ffde42':'#ff4616');
           circle(ctx,px+sin(f*8+shot.seed)*12*scale,py-10*scale,1.8*scale,'#ffe289');
-        }else circle(ctx,X(pt.x),Z(pt.z,pt.y+f*9),(heavy?5+f*7:2+f*4)*scale,heavy?'#362234':f<.4?'#ff8925':'#614033');
+        }else circle(ctx,X(pt.x,pt.z,pt.y+f*9),Z(pt.x,pt.z,pt.y+f*9),(heavy?5+f*7:2+f*4)*scale,heavy?'#362234':f<.4?'#ff8925':'#614033');
       }
-      const tailX=sx-dir.x*6*scale,tailY=sy-(.8*dir.z-.6*dir.y)*6*scale;
+      const tailX=sx-dir.x*6*scale,tailY=sy-(projection.depth*dir.z-projection.lift*dir.y)*6*scale;
       ctx.globalAlpha=.8;
       glow(tailX,tailY,(fire?21:11)*scale,fire?'#ff5b00':'#ff9b21');
       circle(ctx,tailX,tailY,1.8*scale,'#fffcb0');
     }else{
       if(sniper){
-        line(ctx,X(origin.x),Z(origin.z,origin.y),sx,sy,'#18caff70',scale*5);
-        line(ctx,X(origin.x),Z(origin.z,origin.y),sx,sy,'#d4ffff',scale*1.5);
+        line(ctx,X(origin.x,origin.z,origin.y),Z(origin.x,origin.z,origin.y),sx,sy,'#18caff70',scale*5);
+        line(ctx,X(origin.x,origin.z,origin.y),Z(origin.x,origin.z,origin.y),sx,sy,'#d4ffff',scale*1.5);
       }
       for(let i=1;i<trail.length;i++){
         const a=trail[i-1],b=trail[i],strength=1-a.age/.115;
         ctx.globalAlpha=.7*strength;
-        line(ctx,X(a.x),Z(a.z,a.y),X(b.x),Z(b.z,b.y),sniper?'#9effff':rapid?'#ff991b':'#fff6c0',scale*3.4*strength);
+        line(ctx,X(a.x,a.z,a.y),Z(a.x,a.z,a.y),X(b.x,b.z,b.y),Z(b.x,b.z,b.y),sniper?'#9effff':rapid?'#ff991b':'#fff6c0',scale*3.4*strength);
       }
       ctx.globalAlpha=.9;
-      glow(sx+dir.x*7*scale,sy+(.8*dir.z-.6*dir.y)*7*scale,(sniper?12:6)*scale,sniper?'#66faff':rapid?'#ffb82b':'#fffce0');
+      glow(sx+dir.x*7*scale,sy+(projection.depth*dir.z-projection.lift*dir.y)*7*scale,(sniper?12:6)*scale,sniper?'#66faff':rapid?'#ffb82b':'#fffce0');
     }
     ctx.restore();
   }
@@ -373,12 +373,12 @@ function createArtillery({model,armory,scene,ctx,under,X,Z,line,circle,shadow,to
   }
   function muzzle(f){
     const {origin,age,seed,angle}=f;
-    const x=X(origin.x),y=Z(origin.z,origin.y);
-    const ux=-sin(angle)*scale,uy=(-cos(angle)*.8-.3)*scale;
+    const x=X(origin.x,origin.z,origin.y),y=Z(origin.x,origin.z,origin.y);
+    const ux=-sin(angle)*scale,uy=(-cos(angle)*projection.depth-.5*projection.lift)*scale;
     const light=1-clamp(age/.135);
     if(f.kind==='snap'){
       ctx.globalAlpha=light;
-      if(f.id==='sniper')circle(ctx,x,y,scale*(5+15*(1-light)),'#68f4ff',scale*2,.8);
+      if(f.id==='sniper')circle(ctx,x,y,scale*(5+15*(1-light)),'#68f4ff',scale*2,projection.depth);
       if(f.id==='rapid')glow(x,y,scale*15,'#ff951b');
       for(const s of [-1,1]){
         const d=age*87;
@@ -413,19 +413,19 @@ function createArtillery({model,armory,scene,ctx,under,X,Z,line,circle,shadow,to
   }
 
   function explode(f){
-    const {age,seed}=f,x=X(f.x),ground=Z(f.z),y=Z(f.z,12);
+    const {age,seed}=f,x=X(f.x,f.z),ground=Z(f.x,f.z),y=Z(f.x,f.z,12);
     const t=clamp(age/.4),wave=1-(1-t)**3;
     const r=wave*f.radius*scale;
     under.save();
     under.globalAlpha=(1-t)**1.5;
-    circle(under,x,ground,r,'#ff923339',0,.8);
-    circle(under,x,ground,r,'#ffb532',5*scale*(1-t),.8);
-    circle(under,x,ground,r,'#fff6b5',1.7*scale,.8);
+    circle(under,x,ground,r,'#ff923339',0,projection.depth);
+    circle(under,x,ground,r,'#ffb532',5*scale*(1-t),projection.depth);
+    circle(under,x,ground,r,'#fff6b5',1.7*scale,projection.depth);
     if(f.id==='heavy'){
-      circle(under,x,ground,r*.78,'#fff5d4',4*scale,.8);
+      circle(under,x,ground,r*.78,'#fff5d4',4*scale,projection.depth);
       for(let i=0;i<14;i++){
         const a=i*2.4+seed;
-        const dx=cos(a)*r,dy=sin(a)*r*.8;
+        const dx=cos(a)*r,dy=sin(a)*r*projection.depth;
         const k=.6+noise(i+seed)*.22;
         line(under,x+dx*k,ground+dy*k,x+dx*.87,ground+dy*.87,'#ffdf98',3*scale);
         puff(x+dx*.86,ground+dy*.86-19*t*scale,(6+16*t)*scale,'dust',.7*(1-t));
@@ -436,7 +436,7 @@ function createArtillery({model,armory,scene,ctx,under,X,Z,line,circle,shadow,to
     if(t<1){
       for(let j=0;j<16;j++){
         const a=tau*j/16+seed,d=r*(.78+.21*noise(seed+j));
-        puff(x+cos(a)*d,ground+sin(a)*d*.8-10*t*scale,scale*(4+8*t),'dust',.53*(1-t));
+        puff(x+cos(a)*d,ground+sin(a)*d*projection.depth-10*t*scale,scale*(4+8*t),'dust',.53*(1-t));
       }
     }
     for(let j=0;j<7;j++){
@@ -450,7 +450,7 @@ function createArtillery({model,armory,scene,ctx,under,X,Z,line,circle,shadow,to
       glow(x,y,scale*54,'#ff6b00b8');
       for(let i=0;i<8;i++){
         const a=i*2.4+seed,k=noise(seed+i),d=scale*(5+25*(1-fire))*(.54+k*.5);
-        puff(x+cos(a)*d,y+sin(a)*d*.8-age*scale*24,(7+k*11)*scale,'fire',fire*1.3);
+        puff(x+cos(a)*d,y+sin(a)*d*projection.depth-age*scale*24,(7+k*11)*scale,'fire',fire*1.3);
       }
       // A ragged expanding blast breaks through the edge of the fireball.
       const expansion=scale*(.56+.44*smooth(age/.09));
@@ -472,7 +472,7 @@ function createArtillery({model,armory,scene,ctx,under,X,Z,line,circle,shadow,to
       const life=.29+k*.36,p=clamp((age+.038)/life);
       if(p>=1)continue;
       const d=(13+f.radius*.76*noise(i*9+seed))*scale;
-      const dx=d*cos(a),dy=d*sin(a)*.8,peak=(9+k*23)*scale;
+      const dx=d*cos(a),dy=d*sin(a)*projection.depth,peak=(9+k*23)*scale;
       const px=x+dx*p,py=ground+dy*p-4*peak*p*(1-p);
       ctx.globalAlpha=1-p*p;
       if(i%4){
@@ -486,15 +486,15 @@ function createArtillery({model,armory,scene,ctx,under,X,Z,line,circle,shadow,to
   }
   // Burning patches share their lifetime and footprint with the simulation.
   function embers(f){
-    const x=X(f.x),y=Z(f.y),r=f.radius*scale;
+    const x=X(f.x,f.y),y=Z(f.x,f.y),r=f.radius*scale;
     const fade=smooth(f.age/.23)*smooth((f.duration-f.age)/.36);
     under.save();
     under.globalAlpha=fade;
-    circle(under,x,y,r,'#cf2d0f3b',0,.8);
-    circle(under,x,y,r,'#ff9225b5',1.7*scale,.8);
+    circle(under,x,y,r,'#cf2d0f3b',0,projection.depth);
+    circle(under,x,y,r,'#ff9225b5',1.7*scale,projection.depth);
     for(let i=0;i<25;i++){
       const a=i*2.4+f.x,d=r*(i<14?.94:noise(i)*.8);
-      const px=x+cos(a)*d,py=y+sin(a)*d*.8;
+      const px=x+cos(a)*d,py=y+sin(a)*d*projection.depth;
       const t=(f.age*1.9+noise(i+f.y))%1;
       const h=scale*(7+11*sin(PI*t)),w=scale*(5-3*t);
       under.globalAlpha=fade*(1-t*t);
@@ -521,30 +521,30 @@ function createArtillery({model,armory,scene,ctx,under,X,Z,line,circle,shadow,to
     ctx.restore();
   }
   function thunder(f){
-    const x=X(f.x),y=Z(f.z,16),sky=Z(f.z,111),p=1-clamp(f.age/.48);
+    const x=X(f.x,f.z,16),y=Z(f.x,f.z,16),sky=Z(f.x,f.z,111),p=1-clamp(f.age/.48);
     cloud(x,sky,f.seed,p);
     lightning(x,sky,x,y,f.seed,p,true);
     for(const [i,pt] of (f.links||[]).entries()){
-      const u=X(pt.x),v=Z(pt.z,16);
+      const u=X(pt.x,pt.z,16),v=Z(pt.x,pt.z,16);
       if(i<6)lightning(x+(u-x)*.32,sky,u,v,f.seed+i+1,p,false);
-      circle(under,u,Z(pt.z),scale*(5+9*p),'#eed6ffaf',1.5*scale,.8);
+      circle(under,u,Z(pt.x,pt.z),scale*(5+9*p),'#eed6ffaf',1.5*scale,projection.depth);
     }
     under.save();under.globalAlpha=p;
     const r=f.radius*scale*smooth(f.age/.18);
-    circle(under,x,Z(f.z),r,'#c677ff64',0,.8);
-    circle(under,x,Z(f.z),r,'#ffd4ff',2*scale,.8);
+    circle(under,x,Z(f.x,f.z),r,'#c677ff64',0,projection.depth);
+    circle(under,x,Z(f.x,f.z),r,'#ffd4ff',2*scale,projection.depth);
     under.restore();
     ctx.globalAlpha=p;
     glow(x,y,scale*38,'#f999ff');
   }
   function strike(f){
     if(f.id==='tempest')return thunder(f);
-    const {origin,age,seed}=f,x=X(f.x),y=Z(f.z,16),power=1-clamp(age/.33);
+    const {origin,age,seed}=f,x=X(f.x,f.z,16),y=Z(f.x,f.z,16),power=1-clamp(age/.33);
     const chain=f.id==='chain';
-    if(age<.14)lightning(X(origin.x),Z(origin.z,origin.y),x,y,seed,1-(age/.14)**2,true,chain);
+    if(age<.14)lightning(X(origin.x,origin.z,origin.y),Z(origin.x,origin.z,origin.y),x,y,seed,1-(age/.14)**2,true,chain);
     let u=x,v=y;
     for(const [i,pt] of (f.links||[]).entries()){
-      const tx=X(pt.x),ty=Z(pt.z,16);
+      const tx=X(pt.x,pt.z,16),ty=Z(pt.x,pt.z,16);
       const energy=clamp(1-(age-.035*i)/.26);
       lightning(u,v,tx,ty,seed+i+1,energy,true,true);
       ctx.globalAlpha=energy;
@@ -555,14 +555,14 @@ function createArtillery({model,armory,scene,ctx,under,X,Z,line,circle,shadow,to
     ctx.globalAlpha=power;
     glow(x,y,34*scale,chain?'#30ffed':'#ba5aff');
     circle(ctx,x,y,(2+5*power)*scale,'#efffff');
-    circle(under,x,Z(f.z),scale*(8+25*(1-power)),chain?'#59fff588':'#bd99ff88',scale*power*2,.8);
+    circle(under,x,Z(f.x,f.z),scale*(8+25*(1-power)),chain?'#59fff588':'#bd99ff88',scale*power*2,projection.depth);
     for(let j=0;j<6;j++){
       const a=j*tau/6+seed,r=(8+21*(1-power))*scale;
       lightning(x,y,x+cos(a)*r,y+sin(a)*r*.86,seed+j,power,false,chain);
     }
   }
   function splinters(f){
-    const x=X(f.x),y=Z(f.z,16),p=clamp(f.age/.235);
+    const x=X(f.x,f.z,16),y=Z(f.x,f.z,16),p=clamp(f.age/.235);
     ctx.globalAlpha=1-p;
     if(f.id==='sniper'){
       glow(x,y,scale*28,'#2efaff');
@@ -577,7 +577,7 @@ function createArtillery({model,armory,scene,ctx,under,X,Z,line,circle,shadow,to
     glow(x,y,scale*14,'#ffd047');
     for(let i=0;i<(f.id==='rapid'?5:9);i++){
       const a=i*2.4+f.seed,r=(9+noise(i+f.seed)*14)*scale;
-      const dx=cos(a)*r,dy=sin(a)*r*.8;
+      const dx=cos(a)*r,dy=sin(a)*r*projection.depth;
       line(ctx,x+dx*p,y+dy*p,x+dx*(p+.32),y+dy*(p+.32),f.id==='rapid'?'#ffa72a':i%3?'#fff7b7':'#d6640c',1.65*scale);
     }
   }

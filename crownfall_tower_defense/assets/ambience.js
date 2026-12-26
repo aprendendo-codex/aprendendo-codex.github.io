@@ -1,7 +1,7 @@
 "use strict";
 // Scenery has its own wind field and clock. No combat state or random draws
 // from the simulation enter this pass.
-function createAmbience({landscape,renderer,camera,soil,stonework,scenery,under,keyLight,
+function createAmbience({landscape,renderer,getCamera,soil,stonework,scenery,under,keyLight,
   groves,flags,lamps,river,bridgeZ,banks,shrineX,shrineZ,ctx,X,Z,circle}){
   const T=THREE,{sin,cos,PI}=Math;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -176,16 +176,18 @@ function createAmbience({landscape,renderer,camera,soil,stonework,scenery,under,
   const depthOnly=new T.MeshBasicMaterial({colorWrite:false});
   stonework.renderOrder=-1;
   const paint=stonework.material;
-  function bake(terrain){
+  function bake(terrain,refreshShadows=true){
     renderer.shadowMap.enabled=true;
     renderer.shadowMap.autoUpdate=false;
-    renderer.shadowMap.needsUpdate=true;
+    renderer.shadowMap.needsUpdate=refreshShadows;
     scenery.visible=soil.visible=true;
     stonework.material=paint;
     water.visible=flecks.visible=false;
     for(const mat of [foliage,...dyes])mat.colorWrite=mat.depthWrite=false;
-    renderer.render(landscape,camera);
-    terrain.getContext('2d').drawImage(renderer.domElement,0,0);
+    renderer.render(landscape,getCamera());
+    const background=terrain.getContext('2d');
+    background.clearRect(0,0,terrain.width,terrain.height);
+    background.drawImage(renderer.domElement,0,0);
     for(const mat of [foliage,...dyes])mat.colorWrite=mat.depthWrite=true;
     water.visible=flecks.visible=true;
     scenery.visible=soil.visible=false;
@@ -201,7 +203,7 @@ function createAmbience({landscape,renderer,camera,soil,stonework,scenery,under,
       const a=t*8+x*.33+z*.28;
       const r=(h>50?4.9:3.45)+.48*sin(a)+.38*sin(a*1.73);
       const lean=gust*(3+1.7*sin(a*.66));
-      ctx.save();ctx.translate(X(x),Z(z,h));ctx.scale(S,S);
+      ctx.save();ctx.translate(X(x,z,h),Z(x,z,h));ctx.scale(S,S);
       light(0,0,r*5.8,'#ffa30e');
       ctx.beginPath();ctx.moveTo(-r,1);
       ctx.bezierCurveTo(-r,-4,lean,-5,lean*1.4,-r*3.45);
@@ -216,7 +218,7 @@ function createAmbience({landscape,renderer,camera,soil,stonework,scenery,under,
       }
       ctx.restore();
     }
-    const x=X(shrineX),y=Z(shrineZ,43);
+    const x=X(shrineX,shrineZ,43),y=Z(shrineX,shrineZ,43);
     light(x,y,S*(17+4*sin(t*1.55)),'#66fff2');
     for(let i=0;i<7;i++){
       const f=(i/7+t*.19)%1;
@@ -235,7 +237,7 @@ function createAmbience({landscape,renderer,camera,soil,stonework,scenery,under,
       if(margin<=0)continue;
       const h=(1-f)*74+4*sin(f*18);
       const a=i+t*(2.1+i%4*.49);
-      ctx.save();ctx.translate(X(x),Z(z,h));ctx.scale(S,S);
+      ctx.save();ctx.translate(X(x,z,h),Z(x,z,h));ctx.scale(S,S);
       ctx.rotate(.5*sin(a)+.48);
       ctx.globalAlpha=.86*sin(PI*f)*margin;
       ctx.fillStyle=palette[i%palette.length];
@@ -256,7 +258,7 @@ function createAmbience({landscape,renderer,camera,soil,stonework,scenery,under,
     time.value=t;wind.value=gust;
     flutter(t,gust);whitewater(t);
     renderer.shadowMap.enabled=true;
-    renderer.render(landscape,camera);
+    renderer.render(landscape,getCamera());
     weather.paint(sky,t,S);
     if(!reduced.matches)leaves(t,gust,S);
     fires(t,gust,S);

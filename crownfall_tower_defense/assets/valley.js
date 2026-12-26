@@ -1,36 +1,9 @@
 "use strict";
-// Coordinates on the ground are identical to the original simulation.
-// The camera looks along -Z, with 0.8 foreshortening on the road.
-function createValley({towers,soldiers,enemies,projectiles,fires,towerSlots,handleSlotClick,selectTower,setBuildSelection,positionInspector,state}){
+// A scene owns its geometry cache and shares it across articulated figures.
+function createMiniatures(){
   const T=THREE, PI=Math.PI, tau=2*PI, {sin,cos}=Math;
-  const board=el("board"), world=el("world"), fx=el("fx"), ctx=fx.getContext('2d');
-  const renderer=new T.WebGLRenderer({canvas:world,antialias:true,alpha:true});
-  const terrain=document.createElement('canvas');
-  board.prepend(terrain);
-  const camera=new T.OrthographicCamera(-1,1,1,-1,1,3000);
-  camera.position.set(220,1200,1260);
-  camera.lookAt(220,0,360);
-  const scene=new T.Scene(), landscape=new T.Scene();
-  function light(s){
-    s.add(new T.HemisphereLight(0xfff9ff,0xa5a1e6,1.39));
-    const rim=new T.DirectionalLight(0x94ceff,.78);
-    rim.position.set(1,.3,1);s.add(rim);
-    const sun=new T.DirectionalLight(0xffe6b9,2.63);
-    sun.position.set(-310,730,-45);sun.target.position.set(220,0,360);
-    s.add(sun,sun.target);
-    return sun;
-  }
-  const keyLight=light(scene);
-  keyLight.intensity=3.15;
-  const sun=light(landscape);
-  sun.castShadow=true;
-  Object.assign(sun.shadow.camera,{left:-615,right:615,top:630,bottom:-630,near:5,far:1800});
-  sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.00028;sun.shadow.normalBias=.62;
-  renderer.shadowMap.type=T.PCFSoftShadowMap;
-  let seed=221;
-  function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
-  const rand=(a,b)=>a+(b-a)*random(),pick=a=>a[Math.floor(random()*a.length)];
   const ink="#211d33", stone="#cdbea4", silver="#c2d5ee", gold="#ffb936", wood="#81462b", blue="#164abb", sky="#50bcff";
+  const brass='#a05a21', gilt='#ffe68a', slate='#474661', trimStone='#f2deba';
   // Build one vertex-colored mesh for each rigid assembly.
   const geometries=new Map(),paint=new T.MeshStandardMaterial({vertexColors:true,roughness:.88,flatShading:true});
   function geo(key,fn){if(!geometries.has(key))geometries.set(key,fn());return geometries.get(key)}
@@ -81,6 +54,265 @@ function createValley({towers,soldiers,enemies,projectiles,fires,towerSlots,hand
       const m=new T.Mesh(g,paint);m.castShadow=m.receiveShadow=true;return m;
     }
   }
+  // Independently animated turrets, hands and feet. Clones share geometry.
+  const library=new Map();
+  function model(key,build){
+    if(!library.has(key)){
+      const batch=new Batch();build(batch);
+      library.set(key,batch.mesh());
+    }
+    return library.get(key).clone();
+  }
+  // Translate each rigid part to its own pivot before caching the mesh.
+  function joint(parent,key,name,x,y,z,build){
+    const part=model(key+name,b=>{
+      build(b);
+      for(let i=0;i<b.p.length;i+=3){
+        b.p[i]-=x;b.p[i+1]-=y;b.p[i+2]-=z;
+      }
+    });
+    part.name=name;
+    part.position.set(x,y-9,z);
+    parent.add(part);
+    return part;
+  }
+  function character(e,ally){
+    const creature=!ally&&creatures[e.type];
+    const gear=rankGear[e.rank];
+    const regalia=ally&&e.level>1?troopRegalia(e.type,e.level):null;
+    const key=(ally?'ally':'foe')+e.type+(regalia?e.level:gear?gear.tier:''),knight=ally&&e.type==='melee',boss=e.type==='boss',wraith=e.type==='wraith',medic=ally&&e.type==='healer';
+    const caster=medic||wraith||e.type==='ranged',goblin=!ally&&!boss&&!wraith;
+    const cloth=regalia?.cloth||(gear?(caster?gear.robe:gear.plate):ally?(medic?'#09865e':knight?blue:'#303bb5'):(wraith?'#6d21b1':boss?'#a1232b':'#d33218'));
+    const deep=regalia?.lining||(gear?gear.edge:ally?(medic?'#124841':'#122567'):wraith?'#311051':'#5d182a');
+    const trim=regalia?.metal||(gear?gear.trim:ally?gold:boss?'#ff9220':wraith?'#ceacff':'#74311a');
+    const steel=knight?silver:'#50465d',skin=ally?'#ffbc90':boss?'#a94436':'#84b531';
+    const magic=gear?gear.gem:medic?'#49ffc3':ally?'#42eaff':wraith?'#e88bff':'#ff5c21';
+    const obj=new T.Group();
+    const body=joint(obj,key,'chest',0,9,0,b=>{
+      if(creature)return creature.chest(b,gear);
+      if(regalia)regalia.chest(b);
+      // Flared tunic with a belt, a mantle and a gold-edged, pleated cape.
+      b.profile(0,0,10,[
+        [3,7,deep],[5,7.8,cloth],[9,6,deep],[10,6.5,ink],[11,6.8,trim],
+        [12,6,deep],[16,8.5,cloth],[17,5,deep]
+      ]);
+      for(const s of [-1,1]){
+        const x=s*7.2;
+        b.profile(x,0,8,[
+          [9,3,ink],[11,4.6,deep],[12,5,trim],[13,5.2,trim],
+          [14,5.1,knight||boss?slate:deep],[17,4,knight||boss?steel:cloth],
+          [18,1.8,knight?'#effaff':boss?'#9b7780':trim],[18,0,trim]
+        ]);
+        if(boss)b.cyl('#fff0bb',x*1.38,18,0,2.6,10,0,5,0,0,-s*.62);
+        if(gear&&!caster){
+          b.box(gear.plate,x,14,4,8,7,3,0,s*.2);
+          b.gem(trim,x,14,6,2);
+          if(gear.tier>1)b.cyl(trim,s*11,18,0,2.6,9,0,5,0,0,-s*.7);
+        }
+      }
+    });
+    body.position.y=9;
+    joint(body,key,'head',0,17,0,b=>{
+      // Tilt the visor, tusks and eyes toward the elevated camera.
+      if(!creature)b.gem(caster?ink:skin,0,21,1,8.5,7.8,8.2);
+      if(creature)creature.head(b,gear);
+      else if(knight||boss){
+        b.profile(0,0,12,[
+          [17,8,slate],[18,8.8,trim],[22,9,steel],[23,9.5,ink],[24,9.8,trim],
+          [25,9.6,gilt],[27,8.6,steel],[30,6,knight?'#f3fcff':'#7c6478'],[31,0,steel]
+        ]);
+        b.box(ink,0,21,8,13,4,2);
+        b.box(trim,0,21,9.2,1.8,9,2);
+        for(const s of [-1,1]){
+          b.box(boss?'#ff8616':'#9cffff',s*3.5,21,9,3.6,1.6,1,0,0,s*.23);
+          if(boss){
+            b.profile(s*7,0,6,[
+              [22,3.4,brass],[25,4,'#ffd785',4,s*3],[29,3,'#ffffce',3,s*5],
+              [35,0,'#fff4cf',0,s*4,2]
+            ]);
+          }
+        }
+        if(knight&&regalia)regalia.head(b);
+        else if(knight){
+          b.cyl(brass,0,31,0,3,3,2);
+          b.gem('#1430a3',0,34,-5,3.6,4.3,9,.18);
+          b.gem('#287bff',0,36,-5,2.8,3.2,8,.18);
+          b.gem('#1232b3',0,31,-13,3.1,6,4,.53);
+          b.gem('#5eaefe',0,37,-4,1.5,2,7,.18);
+        }else{
+          b.profile(0,0,5,[[29,3,'#67203c'],[32,4,'#ff5912'],[39,0,gilt,0,0,-4]]);
+        }
+      }else if(caster){
+        const hood=medic&&!regalia?'#ffefce':cloth;
+        b.profile(0,0,10,[
+          [17,8,deep],[19,9,hood],[22,9.6,hood],[24,10,trim],[25,10,gilt],
+          [26,9.8,hood],[30,7.5,hood,7,0,-2],[33,4,medic?'#fffbea':deep,4,0,-5],
+          [34,0,trim,0,0,-10]
+        ]);
+        b.gem(medic?skin:'#151329',0,21,6,7,6.4,4.2);
+        for(const s of [-1,1]){
+          b.box(medic?ink:magic,s*2.8,21,10,2.8,2.1,1,0,0,s*.22);
+          b.gem(medic?gold:hood,s*6,21,6.8,1.9,6,2,0,0,s*.25);
+          if(wraith){
+            b.profile(s*7,0,5,[[22,3,slate],[27,3.8,'#efdeff'],[36,0,'#ae54ff',0,s*4]]);
+            b.gem('#a06cff',s*8,15,1,2,6,2);
+          }
+        }
+        b.gem(trim,0,26,8,3.2,4.2,2);b.gem(magic,0,26,9.4,2.1,3,1.7);
+        if(gear)for(const s of [-1,1]){
+          b.gem(gear.plate,s*7,27,3,2,6,4,0,0,-s*.42);
+          if(gear.tier>1)b.cyl(trim,s*6,32,-2,2.8,8+gear.tier,0,5,-.49,0,-s*.45);
+        }
+        if(regalia)regalia.head(b);
+        else if(medic){
+          for(let i=0;i<8;i++)b.gem(i%2?gold:'#2bad78',7*sin(i*PI/4),30,7*cos(i*PI/4)-2,2,1,2.4,0,i*PI/4);
+        }else if(ally){
+          b.gem(gold,0,32,-4,2.5,1.5,5);
+          b.gem(sky,0,33,-4,1.4,1,3);
+        }
+      }else{
+        b.gem('#9bbf39',0,19,7,6,4.8,4);
+        b.box(ink,0,17,10,8,2,1);
+        for(const s of [-1,1]){
+          b.gem('#192132',s*3.3,22,7.6,3.3,2.8,1.8,0,0,s*.22);
+          b.box('#ffdb45',s*3.4,22,9,3,1.9,1,0,0,s*.28);
+          b.cyl('#fff2bb',s*3.8,18,10,1.5,4.8,0,5,0,0,-s*.2);
+        }
+        if(gear){
+          b.profile(0,0,10,[[23,9,deep],[24,10,trim],[26,10,cloth],[30,8,cloth],[32,4,deep],[33,0,trim]]);
+          b.gem(magic,0,26,10,2.5,3,2);
+          for(const s of [-1,1]){
+            b.box(cloth,s*7,22,5,3.7,9,5);
+            if(gear.tier>1)b.cyl(trim,s*8,31,0,3,12,0,5,0,0,-s*.64);
+          }
+          if(gear.tier===3)b.gem(magic,0,34,-1,2.3,5,7,-.4);
+        }else{
+          b.profile(0,0,10,[[24,8.7,deep],[25,9.3,cloth],[28,9,'#ff5c20'],[29,6.5,deep],[30,0,ink]]);
+          for(let j=-1;j<=1;j++)b.gem('#573036',0,31,j*4,2.4,4.8-Math.abs(j),3.3,-.34);
+        }
+      }
+      if(goblin&&!creature)for(const s of [-1,1]){
+        b.cyl(skin,s*10,21,0,4.2,11,0,5,0,0,-s*1.12);
+        b.gem(gold,s*11,20,1.5,1.3,2,1);
+      }
+      const angle=ally ? .1 : -.39;
+      for(let i=0;i<b.p.length;i+=3){
+        const y=b.p[i+1]-21,z=b.p[i+2];
+        b.p[i+1]=21+y*cos(angle)-z*sin(angle);
+        b.p[i+2]=y*sin(angle)+z*cos(angle);
+      }
+    });
+    if(creature?.back)joint(body,key,'tail',0,7,-5,b=>creature.back(b,gear));
+    if(creature?.wing)for(const s of [-1,1])
+      joint(body,key,'wing'+s,s*6,15,-3,b=>creature.wing(b,s));
+    if(!goblin)joint(body,key,'cape',0,16,-5,b=>{
+      b.profile(0,-5,12,[
+        [3,9,deep,3,0,-5,.14,1],[4.4,9,trim,3,0,-5,.14,1],
+        [5,8.9,cloth,3,0,-5,.14,1],[14,7.6,cloth,3,0,-1.5,.15],
+        [17,6,deep,3]
+      ]);
+      b.box(trim,0,9,-11,4,4,1,.4,0,.785);
+      b.gem(deep,0,9,-11.7,1.4,1.6,.8);
+      if(regalia)regalia.cape(b);
+    });
+    joint(body,key,'guard',9,14,0,b=>{
+      b.cyl(deep,9,11,1,2.4,6,2.9,7,-.32);
+      b.gem(creature?ink:knight?steel:caster?deep:skin,9,8,2,2.9);
+      if(creature)return creature.guard(b,gear);
+      if(knight||boss){
+        for(const [z,r,c] of [[5,8.6,ink],[6,8,gold],[7,6.6,cloth],[8,3,gilt]])
+          b.cyl(c,10,11,z,r,2,r,8,PI/2,.32);
+        if(regalia)regalia.shield(b);
+      }
+    });
+    const hand=model(key+'weapon',b=>{
+      b.gem(deep,1,-1,1,2.6,3,3.5,-.35);
+      b.gem(caster?deep:steel,0,-3,3,3.4);
+      if(creature)return creature.weapon(b,gear);
+      if(regalia)return regalia.weapon(b);
+      if(caster){
+        b.cyl(wood,0,2,4,1.4,26);b.cyl(trim,0,12,4,2,5,4);
+        b.gem(magic,0,18,4,4.4,6.6,4.4);b.gem('#fffbe6',-.8,20,5,2,4,2);
+        for(const s of [-1,1])b.cyl(trim,s*3,15,4,2,8,0,5,0,0,-s*.45);
+        if(gear)for(const s of [-1,1]){
+          b.cyl(gear.plate,s*5,17,4,2,10+gear.tier,0,5,0,0,-s*.38);
+          b.gem(magic,s*6,22,4,1.6);
+        }
+      }else if(gear){
+        b.cyl(wood,0,5,4,1.7,28);
+        b.cyl(trim,0,14,4,2.7,15,1,6);
+        for(const s of [-1,1]){
+          const r=5+gear.tier;
+          b.gem(gear.plate,s*r*.62,14,4,r,7,2.8);
+          b.gem(trim,s*r*1.24,14,4,2.7,7+gear.tier,2.5);
+        }
+        b.gem(magic,0,14,7,2.8,3.8,2);
+      }else{
+        b.box(wood,0,0,4,2.5,13,2.5);b.box(gold,0,3,4,10,2,3);
+        b.profile(0,4,4,[[4,3.4,slate],[6,3.5,silver],[19,2.4,'#fffcdf'],[24,0,'#d2f9ff']]);
+        if(!ally){
+          for(const s of (boss?[-1,1]:[-1])){
+            b.gem('#8587a1',s*4,13,4,5,6,2.4);
+            b.gem(boss?'#ff8623':silver,s*7,13,4,2.5,7,2.4);
+          }
+        }
+      }
+    });hand.name='weapon';hand.position.set(-11,13,0);obj.add(hand);
+    for(const d of [-1,1]){
+      const leg=model(wraith?'wisp':'boot',b=>{
+        if(wraith)b.gem('#9131da',0,-1,-3,3,7,3,.4);
+        else b.cyl('#32253a',0,-2,0,2.15,5,2.6,7);
+      });
+      if(!wraith){
+        const shin=model('shin',b=>b.cyl('#453047',0,-2,0,2.2,5,2.1,7));
+        const boot=model('shoe',b=>{
+          b.box('#281e31',0,-1,1.5,5,2,7.5);
+          b.box('#714330',0,.2,2,5,1.9,6.8);
+        });
+        shin.position.y=boot.position.y=-4;
+        leg.add(shin);shin.add(boot);
+      }
+      leg.name=d<0?'left':'right';leg.position.set(d*3,10,0);obj.add(leg);
+    }
+    obj.scale.setScalar(creature?creature.scale:boss?1.64:wraith?1.48*[1,.85,.7,.55][e.splitStage||0]:ally?1.02:.93);
+    obj.rotation.y=ally?PI:0;
+    return obj;
+  }
+  return {Batch,paint,model,character,ink,stone,silver,gold,wood,blue,sky,brass,gilt,slate,trimStone};
+}
+
+// Coordinates on the ground are identical to the original simulation.
+// The camera orbits the center of the road in the vertical plane.
+function createValley({towers,soldiers,enemies,projectiles,fires,towerSlots,handleSlotClick,selectTower,setBuildSelection,positionInspector,state}){
+  const T=THREE, PI=Math.PI, tau=2*PI, {sin,cos}=Math;
+  const board=el("board"), world=el("world"), fx=el("fx"), ctx=fx.getContext('2d');
+  const renderer=new T.WebGLRenderer({canvas:world,antialias:true,alpha:true});
+  const terrain=document.createElement('canvas');
+  board.prepend(terrain);
+  const overhead=new T.OrthographicCamera(-1,1,1,-1,1,3000);
+  const perspective=new T.PerspectiveCamera();
+  let camera=overhead;
+  const scene=new T.Scene(), landscape=new T.Scene();
+  function light(s){
+    s.add(new T.HemisphereLight(0xfff9ff,0xa5a1e6,1.39));
+    const rim=new T.DirectionalLight(0x94ceff,.78);
+    rim.position.set(1,.3,1);s.add(rim);
+    const sun=new T.DirectionalLight(0xffe6b9,2.63);
+    sun.position.set(-310,730,-45);sun.target.position.set(220,0,360);
+    s.add(sun,sun.target);
+    return sun;
+  }
+  const keyLight=light(scene);
+  keyLight.intensity=3.15;
+  const sun=light(landscape);
+  sun.castShadow=true;
+  Object.assign(sun.shadow.camera,{left:-615,right:615,top:630,bottom:-630,near:5,far:1800});
+  sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.00028;sun.shadow.normalBias=.62;
+  renderer.shadowMap.type=T.PCFSoftShadowMap;
+  let seed=221;
+  function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+  const rand=(a,b)=>a+(b-a)*random(),pick=a=>a[Math.floor(random()*a.length)];
+  const {Batch,paint,model,character,ink,stone,silver,gold,wood,blue,sky,brass,gilt,slate,trimStone}=createMiniatures();
   const fixed=new Batch(),details=new Batch(),groves=new Map();
   let land=fixed;
   const B=(...args)=>land.box(...args),C=(...args)=>land.cyl(...args),G=(...args)=>land.gem(...args);
@@ -158,7 +390,6 @@ function createValley({towers,soldiers,enemies,projectiles,fires,towerSlots,hand
     C('#483237',x,25,z,3,7,7,8);C(gold,x,27,z,6.8,2);
     G('#ff861e',x,32,z,5,9,5);lamps.push([x,z]);
   }
-  const brass='#a05a21', gilt='#ffe68a', slate='#474661', trimStone='#f2deba';
   function turret(x,z,h,r,roof){
     trees.push([x,z,r*1.5]);
     land.profile(x,z,16,[
@@ -394,15 +625,6 @@ function createValley({towers,soldiers,enemies,projectiles,fires,towerSlots,hand
   }
   const soil=ground();
 
-  // Independently animated turrets, hands and feet. Clones share geometry.
-  const library=new Map();
-  function model(key,build){
-    if(!library.has(key)){
-      const batch=new Batch();build(batch);
-      library.set(key,batch.mesh());
-    }
-    return library.get(key).clone();
-  }
   function towerModel(t){
     const obj=new T.Group(),key=t.type,L=t.level,dark=key==='storm',bomb=key==='cannon';
     const h=16+2*L,base=dark?'#554774':bomb?'#9c4923':'#a8afc5';
@@ -491,221 +713,6 @@ function createValley({towers,soldiers,enemies,projectiles,fires,towerSlots,hand
     obj.scale.y=.82;
     return obj;
   }
-  // Translate each rigid part to its own pivot once, before caching the mesh.
-  function joint(parent,key,name,x,y,z,build){
-    const part=model(key+name,b=>{
-      build(b);
-      for(let i=0;i<b.p.length;i+=3){
-        b.p[i]-=x;b.p[i+1]-=y;b.p[i+2]-=z;
-      }
-    });
-    part.name=name;
-    part.position.set(x,y-9,z);
-    parent.add(part);
-    return part;
-  }
-  function character(e,ally){
-    const creature=!ally&&creatures[e.type];
-    const gear=rankGear[e.rank];
-    const regalia=ally&&e.level>1?troopRegalia(e.type,e.level):null;
-    const key=(ally?'ally':'foe')+e.type+(regalia?e.level:gear?gear.tier:''),knight=ally&&e.type==='melee',boss=e.type==='boss',wraith=e.type==='wraith',medic=ally&&e.type==='healer';
-    const caster=medic||wraith||e.type==='ranged',goblin=!ally&&!boss&&!wraith;
-    const cloth=regalia?.cloth||(gear?(caster?gear.robe:gear.plate):ally?(medic?'#09865e':knight?blue:'#303bb5'):(wraith?'#6d21b1':boss?'#a1232b':'#d33218'));
-    const deep=regalia?.lining||(gear?gear.edge:ally?(medic?'#124841':'#122567'):wraith?'#311051':'#5d182a');
-    const trim=regalia?.metal||(gear?gear.trim:ally?gold:boss?'#ff9220':wraith?'#ceacff':'#74311a');
-    const steel=knight?silver:'#50465d',skin=ally?'#ffbc90':boss?'#a94436':'#84b531';
-    const magic=gear?gear.gem:medic?'#49ffc3':ally?'#42eaff':wraith?'#e88bff':'#ff5c21';
-    const obj=new T.Group();
-    const body=joint(obj,key,'chest',0,9,0,b=>{
-      if(creature)return creature.chest(b,gear);
-      if(regalia)regalia.chest(b);
-      // Flared tunic with a belt, a mantle and a gold-edged, pleated cape.
-      b.profile(0,0,10,[
-        [3,7,deep],[5,7.8,cloth],[9,6,deep],[10,6.5,ink],[11,6.8,trim],
-        [12,6,deep],[16,8.5,cloth],[17,5,deep]
-      ]);
-      for(const s of [-1,1]){
-        const x=s*7.2;
-        b.profile(x,0,8,[
-          [9,3,ink],[11,4.6,deep],[12,5,trim],[13,5.2,trim],
-          [14,5.1,knight||boss?slate:deep],[17,4,knight||boss?steel:cloth],
-          [18,1.8,knight?'#effaff':boss?'#9b7780':trim],[18,0,trim]
-        ]);
-        if(boss)b.cyl('#fff0bb',x*1.38,18,0,2.6,10,0,5,0,0,-s*.62);
-        if(gear&&!caster){
-          b.box(gear.plate,x,14,4,8,7,3,0,s*.2);
-          b.gem(trim,x,14,6,2);
-          if(gear.tier>1)b.cyl(trim,s*11,18,0,2.6,9,0,5,0,0,-s*.7);
-        }
-      }
-    });
-    body.position.y=9;
-    joint(body,key,'head',0,17,0,b=>{
-      // Tilt the visor, tusks and eyes toward the elevated camera.
-      if(!creature)b.gem(caster?ink:skin,0,21,1,8.5,7.8,8.2);
-      if(creature)creature.head(b,gear);
-      else if(knight||boss){
-        b.profile(0,0,12,[
-          [17,8,slate],[18,8.8,trim],[22,9,steel],[23,9.5,ink],[24,9.8,trim],
-          [25,9.6,gilt],[27,8.6,steel],[30,6,knight?'#f3fcff':'#7c6478'],[31,0,steel]
-        ]);
-        b.box(ink,0,21,8,13,4,2);
-        b.box(trim,0,21,9.2,1.8,9,2);
-        for(const s of [-1,1]){
-          b.box(boss?'#ff8616':'#9cffff',s*3.5,21,9,3.6,1.6,1,0,0,s*.23);
-          if(boss){
-            b.profile(s*7,0,6,[
-              [22,3.4,brass],[25,4,'#ffd785',4,s*3],[29,3,'#ffffce',3,s*5],
-              [35,0,'#fff4cf',0,s*4,2]
-            ]);
-          }
-        }
-        if(knight&&regalia)regalia.head(b);
-        else if(knight){
-          b.cyl(brass,0,31,0,3,3,2);
-          b.gem('#1430a3',0,34,-5,3.6,4.3,9,.18);
-          b.gem('#287bff',0,36,-5,2.8,3.2,8,.18);
-          b.gem('#1232b3',0,31,-13,3.1,6,4,.53);
-          b.gem('#5eaefe',0,37,-4,1.5,2,7,.18);
-        }else{
-          b.profile(0,0,5,[[29,3,'#67203c'],[32,4,'#ff5912'],[39,0,gilt,0,0,-4]]);
-        }
-      }else if(caster){
-        const hood=medic&&!regalia?'#ffefce':cloth;
-        b.profile(0,0,10,[
-          [17,8,deep],[19,9,hood],[22,9.6,hood],[24,10,trim],[25,10,gilt],
-          [26,9.8,hood],[30,7.5,hood,7,0,-2],[33,4,medic?'#fffbea':deep,4,0,-5],
-          [34,0,trim,0,0,-10]
-        ]);
-        b.gem(medic?skin:'#151329',0,21,6,7,6.4,4.2);
-        for(const s of [-1,1]){
-          b.box(medic?ink:magic,s*2.8,21,10,2.8,2.1,1,0,0,s*.22);
-          b.gem(medic?gold:hood,s*6,21,6.8,1.9,6,2,0,0,s*.25);
-          if(wraith){
-            b.profile(s*7,0,5,[[22,3,slate],[27,3.8,'#efdeff'],[36,0,'#ae54ff',0,s*4]]);
-            b.gem('#a06cff',s*8,15,1,2,6,2);
-          }
-        }
-        b.gem(trim,0,26,8,3.2,4.2,2);b.gem(magic,0,26,9.4,2.1,3,1.7);
-        if(gear)for(const s of [-1,1]){
-          b.gem(gear.plate,s*7,27,3,2,6,4,0,0,-s*.42);
-          if(gear.tier>1)b.cyl(trim,s*6,32,-2,2.8,8+gear.tier,0,5,-.49,0,-s*.45);
-        }
-        if(regalia)regalia.head(b);
-        else if(medic){
-          for(let i=0;i<8;i++)b.gem(i%2?gold:'#2bad78',7*sin(i*PI/4),30,7*cos(i*PI/4)-2,2,1,2.4,0,i*PI/4);
-        }else if(ally){
-          b.gem(gold,0,32,-4,2.5,1.5,5);
-          b.gem(sky,0,33,-4,1.4,1,3);
-        }
-      }else{
-        b.gem('#9bbf39',0,19,7,6,4.8,4);
-        b.box(ink,0,17,10,8,2,1);
-        for(const s of [-1,1]){
-          b.gem('#192132',s*3.3,22,7.6,3.3,2.8,1.8,0,0,s*.22);
-          b.box('#ffdb45',s*3.4,22,9,3,1.9,1,0,0,s*.28);
-          b.cyl('#fff2bb',s*3.8,18,10,1.5,4.8,0,5,0,0,-s*.2);
-        }
-        if(gear){
-          b.profile(0,0,10,[[23,9,deep],[24,10,trim],[26,10,cloth],[30,8,cloth],[32,4,deep],[33,0,trim]]);
-          b.gem(magic,0,26,10,2.5,3,2);
-          for(const s of [-1,1]){
-            b.box(cloth,s*7,22,5,3.7,9,5);
-            if(gear.tier>1)b.cyl(trim,s*8,31,0,3,12,0,5,0,0,-s*.64);
-          }
-          if(gear.tier===3)b.gem(magic,0,34,-1,2.3,5,7,-.4);
-        }else{
-          b.profile(0,0,10,[[24,8.7,deep],[25,9.3,cloth],[28,9,'#ff5c20'],[29,6.5,deep],[30,0,ink]]);
-          for(let j=-1;j<=1;j++)b.gem('#573036',0,31,j*4,2.4,4.8-Math.abs(j),3.3,-.34);
-        }
-      }
-      if(goblin&&!creature)for(const s of [-1,1]){
-        b.cyl(skin,s*10,21,0,4.2,11,0,5,0,0,-s*1.12);
-        b.gem(gold,s*11,20,1.5,1.3,2,1);
-      }
-      const angle=ally ? .1 : -.39;
-      for(let i=0;i<b.p.length;i+=3){
-        const y=b.p[i+1]-21,z=b.p[i+2];
-        b.p[i+1]=21+y*cos(angle)-z*sin(angle);
-        b.p[i+2]=y*sin(angle)+z*cos(angle);
-      }
-    });
-    if(creature?.back)joint(body,key,'tail',0,7,-5,b=>creature.back(b,gear));
-    if(creature?.wing)for(const s of [-1,1])
-      joint(body,key,'wing'+s,s*6,15,-3,b=>creature.wing(b,s));
-    if(!goblin)joint(body,key,'cape',0,16,-5,b=>{
-      b.profile(0,-5,12,[
-        [3,9,deep,3,0,-5,.14,1],[4.4,9,trim,3,0,-5,.14,1],
-        [5,8.9,cloth,3,0,-5,.14,1],[14,7.6,cloth,3,0,-1.5,.15],
-        [17,6,deep,3]
-      ]);
-      b.box(trim,0,9,-11,4,4,1,.4,0,.785);
-      b.gem(deep,0,9,-11.7,1.4,1.6,.8);
-      if(regalia)regalia.cape(b);
-    });
-    joint(body,key,'guard',9,14,0,b=>{
-      b.cyl(deep,9,11,1,2.4,6,2.9,7,-.32);
-      b.gem(creature?ink:knight?steel:caster?deep:skin,9,8,2,2.9);
-      if(creature)return creature.guard(b,gear);
-      if(knight||boss){
-        for(const [z,r,c] of [[5,8.6,ink],[6,8,gold],[7,6.6,cloth],[8,3,gilt]])
-          b.cyl(c,10,11,z,r,2,r,8,PI/2,.32);
-        if(regalia)regalia.shield(b);
-      }
-    });
-    const hand=model(key+'weapon',b=>{
-      b.gem(deep,1,-1,1,2.6,3,3.5,-.35);
-      b.gem(caster?deep:steel,0,-3,3,3.4);
-      if(creature)return creature.weapon(b,gear);
-      if(regalia)return regalia.weapon(b);
-      if(caster){
-        b.cyl(wood,0,2,4,1.4,26);b.cyl(trim,0,12,4,2,5,4);
-        b.gem(magic,0,18,4,4.4,6.6,4.4);b.gem('#fffbe6',-.8,20,5,2,4,2);
-        for(const s of [-1,1])b.cyl(trim,s*3,15,4,2,8,0,5,0,0,-s*.45);
-        if(gear)for(const s of [-1,1]){
-          b.cyl(gear.plate,s*5,17,4,2,10+gear.tier,0,5,0,0,-s*.38);
-          b.gem(magic,s*6,22,4,1.6);
-        }
-      }else if(gear){
-        b.cyl(wood,0,5,4,1.7,28);
-        b.cyl(trim,0,14,4,2.7,15,1,6);
-        for(const s of [-1,1]){
-          const r=5+gear.tier;
-          b.gem(gear.plate,s*r*.62,14,4,r,7,2.8);
-          b.gem(trim,s*r*1.24,14,4,2.7,7+gear.tier,2.5);
-        }
-        b.gem(magic,0,14,7,2.8,3.8,2);
-      }else{
-        b.box(wood,0,0,4,2.5,13,2.5);b.box(gold,0,3,4,10,2,3);
-        b.profile(0,4,4,[[4,3.4,slate],[6,3.5,silver],[19,2.4,'#fffcdf'],[24,0,'#d2f9ff']]);
-        if(!ally){
-          for(const s of (boss?[-1,1]:[-1])){
-            b.gem('#8587a1',s*4,13,4,5,6,2.4);
-            b.gem(boss?'#ff8623':silver,s*7,13,4,2.5,7,2.4);
-          }
-        }
-      }
-    });hand.name='weapon';hand.position.set(-11,13,0);obj.add(hand);
-    for(const d of [-1,1]){
-      const leg=model(wraith?'wisp':'boot',b=>{
-        if(wraith)b.gem('#9131da',0,-1,-3,3,7,3,.4);
-        else b.cyl('#32253a',0,-2,0,2.15,5,2.6,7);
-      });
-      if(!wraith){
-        const shin=model('shin',b=>b.cyl('#453047',0,-2,0,2.2,5,2.1,7));
-        const boot=model('shoe',b=>{
-          b.box('#281e31',0,-1,1.5,5,2,7.5);
-          b.box('#714330',0,.2,2,5,1.9,6.8);
-        });
-        shin.position.y=boot.position.y=-4;
-        leg.add(shin);shin.add(boot);
-      }
-      leg.name=d<0?'left':'right';leg.position.set(d*3,10,0);obj.add(leg);
-    }
-    obj.scale.setScalar(creature?creature.scale:boss?1.64:wraith?1.48*[1,.85,.7,.55][e.splitStage||0]:ally?1.02:.93);
-    obj.rotation.y=ally?PI:0;
-    return obj;
-  }
   const buttons=towerSlots.map((slot,i)=>{
     const b=document.createElement('button');b.setAttribute('aria-label','Build pad '+(i+1));b.onclick=()=>handleSlotClick(slot,b);
     el('picks').append(b);return b;
@@ -713,28 +720,117 @@ function createValley({towers,soldiers,enemies,projectiles,fires,towerSlots,hand
   function cancel(){selectTower(null);setBuildSelection(null)}
   board.onclick=e=>{if(e.target===board)cancel()};
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))cancel()});
-  let W,H,S,Y,dpr;
-  const X=x=>W/2+(x-220)*S,Z=(z,h=0)=>H/2+(z-360)*Y-h*S*.6;
-  function resize(){
+  let W,H,S,dpr,tilt=0,targetTilt=0,tiltVelocity=0,lastFrame;
+  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  // Project the HUD and picking areas through the same camera as the meshes.
+  const point=new T.Vector3();
+  const X=(x,z=360,h=0)=>W*.5*(1+point.set(x,h,z).project(camera).x);
+  const Z=(x,z,h=0)=>H*.5*(1-point.set(x,h,z).project(camera).y);
+  const scaleAt=(z,h=0,x=220)=>X(x+1,z,h)-X(x,z,h);
+  const projection={depth:.8,lift:.6,scaleAt};
+  function changeTilt(value){
+    targetTilt=Math.min(1,Math.max(0,value));
+  }
+  function advanceCamera(time){
+    // A critically damped spring preserves velocity across wheel events.
+    // Use real frame time so speeding up the battle never speeds up the camera.
+    const seconds=Math.max(0,Math.min(.06,(time-(lastFrame??time))/1000));
+    lastFrame=time;
+    if(tilt===targetTilt && !tiltVelocity)return false;
+    const rate=swipe?.active ? 38 : 22;
+    const decay=Math.exp(-rate*seconds);
+    const offset=tilt-targetTilt;
+    const step=(tiltVelocity+rate*offset)*seconds;
+    tilt=targetTilt+(offset+step)*decay;
+    tiltVelocity=(tiltVelocity-rate*step)*decay;
+    if(reducedMotion.matches || tilt<0 || tilt>1 || (Math.abs(tilt-targetTilt)<.0005 && Math.abs(tiltVelocity)<.01)){
+      tilt=targetTilt;
+      tiltVelocity=0;
+    }
+    return true;
+  }
+  const onMap=target=>target===board||target.closest('#picks');
+  board.addEventListener('wheel',event=>{
+    const popup=event.target.closest('.inspector');
+    if(event.ctrlKey||popup && popup.scrollHeight>popup.clientHeight)return;
+    event.preventDefault();
+    const unit=event.deltaMode===1?18:event.deltaMode===2?H:1;
+    changeTilt(targetTilt+event.deltaY*unit/600);
+  },{passive:false});
+  let swipe=null;
+  board.addEventListener('touchstart',event=>{
+    swipe=event.touches.length===1 && onMap(event.target)
+      ? {y:event.touches[0].clientY,tilt:targetTilt,active:false} : null;
+  },{passive:true});
+  board.addEventListener('touchmove',event=>{
+    if(!swipe)return;
+    const dy=swipe.y-event.touches[0].clientY;
+    if(!swipe.active && Math.abs(dy)<8)return;
+    swipe.active=true;
+    event.preventDefault();
+    changeTilt(swipe.tilt+dy/Math.min(240,H*.5));
+  },{passive:false});
+  board.addEventListener('touchend',event=>{
+    if(swipe?.active)event.preventDefault();
+    swipe=null;
+  },{passive:false});
+  board.addEventListener('touchcancel',()=>swipe=null);
+  function resize(resizeBuffers){
     W=board.clientWidth;H=board.clientHeight;
     const bounds=board.getBoundingClientRect();
     const panel=document.querySelector('.left').getBoundingClientRect();
     const side=panel.width && bounds.bottom>panel.top+1 ? panel.right-bounds.left : 0;
-    S=Math.min(H/576,(W-side*2)/346);
-    Y=S*.8;
-    dpr=Math.min(2,devicePixelRatio);
-    Object.assign(camera,{left:-W/2/S,right:W/2/S,top:H/2/S,bottom:-H/2/S});camera.updateProjectionMatrix();
-    renderer.setPixelRatio(dpr);renderer.setSize(W,H,false);
-    fx.width=terrain.width=world.width;fx.height=terrain.height=world.height;
-    ctx.setTransform(dpr,0,0,dpr,0,0);
-    ambience.bake(terrain);
+    // Arc slightly to the right as the camera drops toward the gate.
+    const yaw=tilt*6*PI/180;
+    const depth=projection.depth=.8-.36*tilt;
+    const lift=projection.lift=Math.sqrt(1-depth*depth);
+    // Ease out of the parallel overhead projection. Fit both ends of the
+    // road, shifting the lens to compensate for the larger foreground.
+    // Wheel steps can leave tilt a fraction above zero. Keep the camera
+    // within GPU precision while still accumulating small trackpad inputs.
+    const perspectiveTilt=tilt<.01 ? 0 : tilt;
+    const distance=perspectiveTilt ? 1350/perspectiveTilt : 1500;
+    const q=360*lift*cos(yaw)*perspectiveTilt/1350;
+    const center=360*q/(1-q*q);
+    const fitHeight=H*(1-q*q)/(720*depth);
+    const fitWidth=(W-side*2)*(1-q*.65)/346;
+    const fillGround=H/(2*depth*(470/(1+470*q/360)+center));
+    S=Math.max(fillGround,Math.min(fitHeight,fitWidth));
+    camera=perspectiveTilt ? perspective : overhead;
+    if(camera===perspective){
+      camera.fov=2*Math.atan(H/(2*S*distance))*180/PI;
+      camera.aspect=W/H;
+      camera.near=distance-900;
+      camera.far=distance+900;
+      // Keep the middle of the build grid centered as the road turns.
+      camera.setViewOffset(W,H,-120*sin(yaw)*S,center*S*depth,W,H);
+    }else{
+      Object.assign(camera,{left:-W/2/S,right:W/2/S,top:H/2/S,bottom:-H/2/S});
+    }
+    camera.position.set(220+distance*lift*sin(yaw),distance*depth,360+distance*lift*cos(yaw));
+    camera.lookAt(220,0,360);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    if(resizeBuffers){
+      dpr=Math.min(2,devicePixelRatio);
+      renderer.setPixelRatio(dpr);renderer.setSize(W,H,false);
+      fx.width=terrain.width=floor.width=world.width;
+      fx.height=terrain.height=floor.height=world.height;
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      under.setTransform(dpr,0,0,dpr,0,0);
+    }
+    ambience.bake(terrain,resizeBuffers);
     // Expand touch targets up to the distance between adjacent pad centers.
-    const size=matchMedia('(any-pointer: coarse)').matches?56:46;
-    buttons.forEach((b,i)=>{
-      const t=towerSlots[i];
-      b.style.cssText='left:'+X(t.x)+'px;top:'+Z(t.y)+'px;width:'+size*S+'px;height:'+size*Y+'px';
-    });
+    buttons.forEach(positionPad);
     positionInspector();
+  }
+  function positionPad(b,i){
+    const {x,y,towerId}=towerSlots[i];
+    const size=matchMedia('(any-pointer: coarse)').matches?56:46;
+    const half=(towerId?54:size)/2;
+    const height=Z(x,y+half,3)-Z(x,y-half,3);
+    b.style.cssText='left:'+X(x,y,3)+'px;top:'+Z(x,y,3)+'px;width:'+size*scaleAt(y,3,x)+'px;height:'+height+'px';
+    if(towerId)b.style.transform='translate(-50%,-70%)';
   }
   let dirty=true;
   new ResizeObserver(()=>dirty=true).observe(board);
@@ -774,7 +870,7 @@ function createValley({towers,soldiers,enemies,projectiles,fires,towerSlots,hand
     ctx.fillStyle=grad;ctx.fillRect(x-r,y-r,r*2,r*2);
   }
   function shadow(x,y,r){
-    under.save();under.translate(x,y);under.scale(1,.67);
+    under.save();under.translate(x,y);under.scale(1,.84*projection.depth);
     const shade=under.createRadialGradient(0,0,0,0,0,r);
     shade.addColorStop(0,'#241327ca');shade.addColorStop(.6,'#2b183181');shade.addColorStop(1,'#2d193100');
     under.fillStyle=shade;under.fillRect(-r,-r,2*r,2*r);under.restore();
@@ -783,30 +879,55 @@ function createValley({towers,soldiers,enemies,projectiles,fires,towerSlots,hand
     ctx.font='bold '+Math.max(10,size*S)+'px Nunito, sans-serif';ctx.textAlign='center';ctx.lineWidth=3;
     ctx.strokeStyle='#1e1921';ctx.strokeText(text,x,y);ctx.fillStyle=c;ctx.fillText(text,x,y);
   }
+  // Inlay each cross in the horizontal plane of its stone socket.
+  const cross=new Batch();
+  cross.box('#fff',0,0,0,14,.8,3);
+  for(const side of [-1,1])cross.box('#fff',0,0,side*4.25,3,.8,5.5);
+  const sign=cross.mesh();
+  sign.material=new T.MeshBasicMaterial({color:'#ffe9ac'});
+  sign.castShadow=false;
+  const signs=towerSlots.map(slot=>{
+    const mesh=sign.clone();
+    mesh.position.set(slot.x,3,slot.y);
+    scene.add(mesh);
+    return mesh;
+  });
+  function groundRing(x,z,r,fill,stroke,width){
+    under.beginPath();
+    for(let i=0;i<96;i++){
+      const angle=tau*i/96,px=x+r*cos(angle),pz=z+r*sin(angle);
+      under.lineTo(X(px,pz),Z(px,pz));
+    }
+    under.closePath();
+    if(fill){under.fillStyle=fill;under.fill()}
+    under.strokeStyle=stroke;under.lineWidth=width;under.stroke();
+  }
   function pads(selected,pending,now){
+    sign.material.color.set(pending?'#b3ff79':'#ffe9ac');
     const chosen=towers.find(t=>t.id===selected);
     if(chosen){
-      const x=X(chosen.x),y=Z(chosen.y),r=chosen.range*S;
-      circle(under,x,y,r,'#37c7ff33',0,.8);circle(under,x,y,r,'#cfedff',2,.8);
+      groundRing(chosen.x,chosen.y,chosen.range,'#37c7ff33','#cfedff',2);
     }
     towerSlots.forEach((s,i)=>{
-      const x=X(s.x),y=Z(s.y),b=buttons[i];
+      const b=buttons[i];
+      signs[i].visible=!s.towerId;
       if(s.towerId){
         const tower=towers.find(t=>t.id===s.towerId);
         if(tower){
           if(!b.dataset.built){
             b.dataset.built='1';b.setAttribute('aria-label',tower.stats.name+' '+(i+1));
+            positionPad(b,i);
           }
-          b.style.transform='translate(-50%,-70%)';b.style.height=54*Y+'px';
-          if(selected===s.towerId)circle(under,x,y,22*S,'#fff397',3,.8);
+          if(selected===s.towerId)groundRing(s.x,s.y,22,null,'#fff397',3);
         }
         return;
       }
-      if(b.dataset.built){delete b.dataset.built;b.setAttribute('aria-label','Build pad '+(i+1));b.style.transform='';b.style.height=46*Y+'px'}
-      const c=pending?'#b3ff79':'#ffe9ac';
-      if(pending)circle(under,x,y,(21+sin(now*6))*S,c,1.6,.8);
-      if(pending)circle(under,x,y-1.4*S,13.6*S,'#256343',0,.8);
-      line(under,x-7*S,y-1.4*S,x+7*S,y-1.4*S,c,3*S);line(under,x,y-7*S,x,y+4.2*S,c,3*S);
+      if(b.dataset.built){
+        delete b.dataset.built;
+        b.setAttribute('aria-label','Build pad '+(i+1));
+        positionPad(b,i);
+      }
+      if(pending)groundRing(s.x,s.y,21+sin(now*6),'#25634399','#b3ff79',1.6);
     });
   }
   // Crowd separation can nudge a resting unit in opposite directions on
@@ -862,7 +983,7 @@ function createValley({towers,soldiers,enemies,projectiles,fires,towerSlots,hand
       tip.set(0,d.slash?23:18,4);
       weapon.localToWorld(tip);
       if(d.glint){
-        const heal=d.action.kind==='heal',x=X(tip.x),y=Z(tip.z,tip.y);
+        const heal=d.action.kind==='heal',x=X(tip.x,tip.z,tip.y),y=Z(tip.x,tip.z,tip.y);
         const col=heal?'#42ff9d':ally?'#53e7ff':'#ff6540';
         glow(x,y,S*(5+10*d.glint),col);
         circle(ctx,x,y,S*2.4*d.glint,'#fffae0');
@@ -874,15 +995,15 @@ function createValley({towers,soldiers,enemies,projectiles,fires,towerSlots,hand
     for(let i=1;i<trail.length;i++){
       const a=trail[i-1],b=trail[i],power=1-b.age/.11;
       ctx.globalAlpha=.64*power;
-      line(ctx,X(a.x),Z(a.z,a.y),X(b.x),Z(b.z,b.y),ally?'#e7faff':'#ffca7b',2.8*power*S);
+      line(ctx,X(a.x,a.z,a.y),Z(a.x,a.z,a.y),X(b.x,b.z,b.y),Z(b.x,b.z,b.y),ally?'#e7faff':'#ffca7b',2.8*power*S);
     }
     ctx.globalAlpha=1;
   }
   const armory=createArmory(model);
-  const artillery=createArtillery({model,armory,scene,ctx,under,X,Z,line,circle,shadow,towerSlots,fires});
-  const talents=createTroopEffects({ctx,under,X,Z,circle,line,glow,label});
+  const artillery=createArtillery({projection,model,armory,scene,ctx,under,X,Z,line,circle,shadow,towerSlots,fires});
+  const talents=createTroopEffects({projection,ctx,under,X,Z,circle,line,glow,label});
   const bosses=createBossDisplay({enemies,state,under,X,Z});
-  const ambience=createAmbience({landscape,renderer,camera,soil,stonework,scenery,under,keyLight,
+  const ambience=createAmbience({landscape,renderer,getCamera:()=>camera,soil,stonework,scenery,under,keyLight,
     groves,flags,lamps,river,bridgeZ,banks,shrineX,shrineZ,ctx,X,Z,circle});
   let serial=0;
   function renderEntity(e,type,t,dt){
@@ -908,7 +1029,7 @@ function createValley({towers,soldiers,enemies,projectiles,fires,towerSlots,hand
     data.frame=serial;
     const {obj}=data;
     if(!tower)updatePose(data,e,ally,dt);
-    const x=X(obj.position.x),y=Z(obj.position.z);
+    const x=X(obj.position.x,obj.position.z),y=Z(obj.position.x,obj.position.z);
     if(tower){
       const target=enemies.reduce((a,f)=>!f.removed&&Math.hypot(f.x-e.x,f.y-e.y)<=e.range&&(!a||a.y<f.y)?f:a,null);
       artillery.animate(data,e,target,dt,S);
@@ -921,7 +1042,7 @@ function createValley({towers,soldiers,enemies,projectiles,fires,towerSlots,hand
       if(ally&&e.level===4){
         tip.set(0,e.type==='melee'?18:21,4);
         data.weapon.localToWorld(tip);
-        glow(X(tip.x),Z(tip.z,tip.y),S*9,e.type==='healer'?'#67ffbdaf':e.type==='ranged'?'#d19bffbf':'#ffde51b3');
+        glow(X(tip.x,tip.z,tip.y),Z(tip.x,tip.z,tip.y),S*9,e.type==='healer'?'#67ffbdaf':e.type==='ranged'?'#d19bffbf':'#ffde51b3');
       }
       if(e.ward>0){
         circle(ctx,x,y-12*S,19*S,'#66ffe421');
@@ -930,17 +1051,17 @@ function createValley({towers,soldiers,enemies,projectiles,fires,towerSlots,hand
       if(e.rank&&(e.rank===3||e.type==='shaman'||e.type==='ranged'||e.type==='fox')){
         tip.set(0,e.type==='melee'?14:18,5);
         data.weapon.localToWorld(tip);
-        glow(X(tip.x),Z(tip.z,tip.y),S*(6+e.rank+sin(t*4+e.x)),rankGear[e.rank].gem+'ac');
+        glow(X(tip.x,tip.z,tip.y),Z(tip.x,tip.z,tip.y),S*(6+e.rank+sin(t*4+e.x)),rankGear[e.rank].gem+'ac');
       }
       if(e.quake){
-        const q=e.quake,r=e.stats.quakeRadius*S,cx=X(q.x),cy=Z(q.y);
+        const q=e.quake,r=e.stats.quakeRadius*S,cx=X(q.x,q.y),cy=Z(q.x,q.y);
         const progress=1-q.remaining/e.stats.quakeDelay;
-        circle(under,cx,cy,r,'#0a58887a',0,.8);
-        circle(under,cx,cy,r,'#a6faff',2*S,.8);
-        circle(under,cx,cy,progress*r,'#60e7ff',2*S,.8);
+        circle(under,cx,cy,r,'#0a58887a',0,projection.depth);
+        circle(under,cx,cy,r,'#a6faff',2*S,projection.depth);
+        circle(under,cx,cy,progress*r,'#60e7ff',2*S,projection.depth);
         for(let i=0;i<8;i++){
           const a=tau*i/8;
-          line(under,cx+r*.85*cos(a),cy+r*.68*sin(a),cx+r*cos(a),cy+r*.8*sin(a),'#efffff',2*S);
+          line(under,cx+r*.85*cos(a),cy+r*.85*projection.depth*sin(a),cx+r*cos(a),cy+r*projection.depth*sin(a),'#efffff',2*S);
         }
       }
       if(e.type==='ashwing'&&e.health<=e.maxHealth*.5){
@@ -952,10 +1073,11 @@ function createValley({towers,soldiers,enemies,projectiles,fires,towerSlots,hand
   }
 
   function meters(e,ally){
-    const {obj}=objects.get(e),size=obj.scale.x,x=X(obj.position.x);
+    const {obj}=objects.get(e),size=obj.scale.x;
     const tall=['boss','wraith','ashwing','frostmaw'].includes(e.type);
     const clearance=tall?55:ally?(e.level>1?60:52):e.type==='shaman'?59:e.rank?53:47;
-    const w=22*size*S,top=Z(obj.position.z,clearance*size+obj.position.y);
+    const h=clearance*size+obj.position.y;
+    const w=22*size*scaleAt(obj.position.z,h,obj.position.x),top=Z(obj.position.x,obj.position.z,h),x=X(obj.position.x,obj.position.z,h);
     const bar=(yy,ratio,c)=>{
       ctx.fillStyle='#201c29';ctx.fillRect(x-w/2-1,yy-1,w+2,5);
       ctx.fillStyle=c;ctx.fillRect(x-w/2,yy,w*Math.max(0,ratio),3);
@@ -990,11 +1112,11 @@ function createValley({towers,soldiers,enemies,projectiles,fires,towerSlots,hand
       const ratio=a/Math.max(1,a+b);
       const color=p.tag==='starfall'?'#db83ff':p.tag==='chill'?'#cdf9ff':p.tag==='fork'?'#698bff':
         p.originType==='enemy'?'#ff532c':p.targetType==='soldier'?'#88ff82':'#67eaff';
-      const x=X(p.x),y=Z(p.y,16+(1-ratio)*6+9*sin(PI*ratio));
+      const h=16+(1-ratio)*6+9*sin(PI*ratio),x=X(p.x,p.y,h),y=Z(p.x,p.y,h);
       const u=dx/Math.max(1,a),v=dz/Math.max(1,a);
       if(p.tag==='fireball'){
         const tail=Math.min(25,a)*S;
-        ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(v*.8,u));
+        ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(v*projection.depth,u));
         glow(0,0,20*S,'#ff5600ef');
         for(const side of [-1,1]){
           ctx.beginPath();ctx.moveTo(0,side*5.7*S);
@@ -1008,12 +1130,12 @@ function createValley({towers,soldiers,enemies,projectiles,fires,towerSlots,hand
         ctx.restore();
       }else if(p.healAmount){
         const echo=p.tag==='echo';
-        line(ctx,X(p.fromX),Z(p.fromY,19),x,y,echo?'#50eaffbb':'#45fdbb9c',3*S);
+        line(ctx,X(p.fromX,p.fromY,19),Z(p.fromX,p.fromY,19),x,y,echo?'#50eaffbb':'#45fdbb9c',3*S);
         glow(x,y,12*S,echo?'#48f7ff':'#21ff95');
         line(ctx,x-4*S,y,x+4*S,y,'#d8ffb9',2.5*S);
         line(ctx,x,y-4*S,x,y+4*S,'#d8ffb9',2.5*S);
       }else{
-        line(ctx,x,y,x-u*13*S,y-v*13*Y,color,3*S);
+        line(ctx,x,y,x-u*13*S,y-v*13*S*projection.depth,color,3*S);
         glow(x,y,14*S,color);
         circle(ctx,x,y,3*S,'#fff8dc');
       }
@@ -1024,12 +1146,13 @@ function createValley({towers,soldiers,enemies,projectiles,fires,towerSlots,hand
     if(obj.children.length===2&&obj.children[1].material!==paint)obj.children[1].material.dispose();
   }
   function frame(time,dt,selected,pending){
-    if(dirty){
-      resize();floor.width=fx.width;floor.height=fx.height;under.setTransform(dpr,0,0,dpr,0,0);dirty=false;
+    if(advanceCamera(time)||dirty){
+      resize(dirty);
+      dirty=false;
     }
     const t=time*.001;
     serial++;ctx.clearRect(0,0,W,H);under.clearRect(0,0,W,H);
-    const embedded=artillery.ground(dt,S,enemies.length>0);
+    artillery.ground(dt,S,enemies.length>0);
     ambience.frame(t,S);
     bosses.frame(t,S);
     pads(selected,pending,t);
@@ -1045,14 +1168,12 @@ function createValley({towers,soldiers,enemies,projectiles,fires,towerSlots,hand
       if(motion.fall(falling[i],dt))continue;
       release(falling[i].obj);falling.splice(i,1);
     }
-    const flying=artillery.frame(dt,S);
-    if(objects.size||falling.length||flying||embedded){
-      renderer.autoClear=false;
-      renderer.clearDepth();
-      renderer.shadowMap.enabled=false;
-      renderer.render(scene,camera);
-      renderer.autoClear=true;
-    }
+    artillery.frame(dt,S);
+    // Preserve the castle and bridge depth from the landscape pass.
+    renderer.autoClear=false;
+    renderer.shadowMap.enabled=false;
+    renderer.render(scene,camera);
+    renderer.autoClear=true;
     missiles();
     talents.frame(dt,S);
     // Keep health, mana and status legible above bright impacts and smoke.
@@ -1064,12 +1185,12 @@ function createValley({towers,soldiers,enemies,projectiles,fires,towerSlots,hand
       if(f.kind==='quake'){
         const q=f.age/.5;
         if(q>=1){effects.splice(i,1);continue}
-        const x=X(f.x),y=Z(f.z),r=f.radius*S;
+        const x=X(f.x,f.z),y=Z(f.x,f.z),r=f.radius*S;
         ctx.globalAlpha=1-q;
-        circle(ctx,x,y,r*Math.sqrt(q),'#a7ffff',S*4,.8);
+        circle(ctx,x,y,r*Math.sqrt(q),'#a7ffff',S*4,projection.depth);
         for(let k=0;k<18;k++){
           const a=tau*k/18,d=r*(.52+.47*(k%2))*(.34+.66*Math.sqrt(q));
-          const px=x+d*cos(a),py=y+.8*d*sin(a),h=S*(14+k%4*6)*sin(PI*q);
+          const px=x+d*cos(a),py=y+projection.depth*d*sin(a),h=S*(14+k%4*6)*sin(PI*q);
           for(const side of [-1,1]){
             ctx.beginPath();ctx.moveTo(px,py);
             ctx.lineTo(px+side*h*.21,py-h*.21);
@@ -1082,12 +1203,12 @@ function createValley({towers,soldiers,enemies,projectiles,fires,towerSlots,hand
       if(f.kind==='mend'){
         const q=f.age/.52;
         if(q>=1||f.target.removed){effects.splice(i,1);continue}
-        const x=X(f.target.x),y=Z(f.target.y,16);
+        const x=X(f.target.x,f.target.y,16),y=Z(f.target.x,f.target.y,16);
         ctx.globalAlpha=1-q;
         ctx.strokeStyle='#baff45';ctx.lineWidth=2.5*S;ctx.beginPath();
-        ctx.moveTo(X(f.x),Z(f.z,28));
-        ctx.quadraticCurveTo((X(f.x)+x)*.5,y-46*S,x,y);ctx.stroke();
-        circle(ctx,x,y,16*S*q,'#c6ff4e',2*S,.8);
+        ctx.moveTo(X(f.x,f.z,28),Z(f.x,f.z,28));
+        ctx.quadraticCurveTo((X(f.x,f.z,28)+x)*.5,y-46*S,x,y);ctx.stroke();
+        circle(ctx,x,y,16*S*q,'#c6ff4e',2*S,projection.depth);
         label('+'+f.targetGain,x,y-(29+q*17)*S,'#deff81',12);
         ctx.globalAlpha=1;continue;
       }
@@ -1095,16 +1216,16 @@ function createValley({towers,soldiers,enemies,projectiles,fires,towerSlots,hand
         const progress=f.age/1.1;
         if(progress>=1||f.target.removed){effects.splice(i,1);continue}
         ctx.globalAlpha=Math.min(1,3*(1-progress));
-        const x=X(f.target.x);
-        circle(ctx,x,Z(f.target.y),S*(11+7*progress),'#78ffb6',2*S,.65);
-        label('+'+f.amount,x,Z(f.target.y,53+progress*36),'#81ffac',14);
+        const x=X(f.target.x,f.target.y);
+        circle(ctx,x,Z(f.target.x,f.target.y),S*(11+7*progress),'#78ffb6',2*S,.65);
+        label('+'+f.amount,x,Z(f.target.x,f.target.y,53+progress*36),'#81ffac',14);
         ctx.globalAlpha=1;
         continue;
       }
       const spark=!coin&&f.kind!=='fallen';
       const q=f.age/(coin ? .94 : spark ? .21 : .42);
       if(q>=1){effects.splice(i,1);continue}
-      const x=X(f.x),y=Z(f.z,12+q*13),c='#ff4f33';
+      const x=X(f.x,f.z,12+q*13),y=Z(f.x,f.z,12+q*13),c='#ff4f33';
       ctx.globalAlpha=1-q;
       if(coin)circle(ctx,x,y-30*q,4*S,'#ffe25f');
       else if(spark){

@@ -58,28 +58,28 @@ function createWeather({ctx,under,X,Z,river,bridgeZ,lamps,shrineX,shrineZ}){
   function lanterns(t,S,amount){
     for(const [x,z,h=34] of lamps){
       const flicker=1+.05*sin(6*t+x)+.03*sin(11*t-z);
-      const y=Z(z,h);
-      glow(X(x),y,72*S*flicker,'#ff7628',amount*.43);
-      glow(X(x),y,30*S*flicker,'#ffcd5e',amount*.58);
+      const y=Z(x,z,h);
+      glow(X(x,z,h),y,72*S*flicker,'#ff7628',amount*.43);
+      glow(X(x,z,h),y,30*S*flicker,'#ffcd5e',amount*.58);
       if(h<50){
-        ctx.save();ctx.translate(X(x),Z(z));ctx.scale(1,.54);
+        ctx.save();ctx.translate(X(x,z),Z(x,z));ctx.scale(1,.54);
         glow(0,0,59*S,'#ffa538',amount*.38*flicker);
         ctx.restore();
       }
     }
-    glow(X(shrineX),Z(shrineZ,38),S*(72+5*sin(t*1.55)),'#00e7ff',amount*.45);
+    glow(X(shrineX,shrineZ,38),Z(shrineX,shrineZ,38),S*(72+5*sin(t*1.55)),'#00e7ff',amount*.45);
     ctx.globalAlpha=1;
   }
   function fireflies(t,S,intensity){
     for(let i=0;i<46;i++){
       const z=noise(i)*725+11*sin(i+t*.63);
       const x=(i%2?river(z)+45:374)+68*noise(i+305)+12*cos(i+t*.79);
-      const y=Z(z,20+8*sin(i+t*.94));
+      const y=Z(x,z,20+8*sin(i+t*.94));
       const light=intensity*Math.pow(.5+.5*sin(1.8*t+i*7.8),2);
       if(light<.06)continue;
-      glow(X(x),y,7*S,'#e4ff74',light*.64);
+      glow(X(x,z),y,7*S,'#e4ff74',light*.64);
       ctx.globalAlpha=light;ctx.fillStyle='#ffffc3';
-      ctx.beginPath();ctx.arc(X(x),y,S*1.24,0,PI*2);ctx.fill();
+      ctx.beginPath();ctx.arc(X(x,z),y,S*1.24,0,PI*2);ctx.fill();
     }
     ctx.globalAlpha=1;
   }
@@ -113,7 +113,7 @@ function createWeather({ctx,under,X,Z,river,bridgeZ,lamps,shrineX,shrineZ}){
       const x=water?river(z)+(speed-.5)*57:220+(speed-.5)*214;
       const r=S*(.3+f*(water?6:3));
       ctx.globalAlpha=rain*(1-f)*(water?.76:.52);
-      ctx.beginPath();ctx.ellipse(X(x),Z(z),r,r*.41,0,0,2*PI);ctx.stroke();
+      ctx.beginPath();ctx.ellipse(X(x,z),Z(x,z),r,r*.41,0,0,2*PI);ctx.stroke();
     }
     ctx.globalAlpha=1;
   }
@@ -124,8 +124,9 @@ function createWeather({ctx,under,X,Z,river,bridgeZ,lamps,shrineX,shrineZ}){
       const age=stormTime-(68+i*5+noise(seed)*1.9);
       if(age<0||age>.85)continue;
       const flash=windowed(age,0,.09,.12,.85);
-      const x=X(220+(i%2?-1:1)*(181+45*noise(seed+63)));
-      const y=Z(129+noise(seed+574)*135);
+      const px=220+(i%2?-1:1)*(181+45*noise(seed+63)),pz=129+noise(seed+574)*135;
+      const x=X(px,pz);
+      const y=Z(px,pz);
       glow(x,0,h*.82,'#b5cfff',.36*flash);
       glow(x,y,S*93,'#80baff',.67*flash);
       if(age>.39||x<0||x>w)continue;
@@ -147,7 +148,7 @@ function createWeather({ctx,under,X,Z,river,bridgeZ,lamps,shrineX,shrineZ}){
   function paint(sky,t,S){
     const {night,dusk,dawn,rain,storm,fog}=sky;
     if(!(night||dusk||dawn||rain||fog))return;
-    const w=2*X(220),h=2*Z(360);
+    const w=under.canvas.clientWidth,h=under.canvas.clientHeight;
     under.save();
     if(dusk||dawn){
       const sun=under.createLinearGradient(dusk?0:w,0,dusk?w:0,h);
@@ -165,7 +166,7 @@ function createWeather({ctx,under,X,Z,river,bridgeZ,lamps,shrineX,shrineZ}){
     }
     under.restore();
     ctx.save();
-    if(night)glow(X(river(190)),0,h*.68,'#68c7ff',night*.14);
+    if(night)glow(X(river(190),190),0,h*.68,'#68c7ff',night*.14);
     if(dusk||dawn)glow(w*(dusk?.32:.68),0,h*.62,'#ffdb81',.29*(dusk+dawn));
     ctx.globalAlpha=1;
     const density=fog+.15*rain;

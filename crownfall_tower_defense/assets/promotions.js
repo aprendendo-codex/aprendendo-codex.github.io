@@ -107,7 +107,7 @@ function troopRegalia(type,level){
 
 // Effect geometry follows actual cast targets, impact positions and radii.
 // The simulation never waits for an animation to complete.
-function createTroopEffects({ctx,under,X,Z,circle,line,glow,label}){
+function createTroopEffects({projection,ctx,under,X,Z,circle,line,glow,label}){
   const active=[],tau=Math.PI*2;
   const duration={promote:1.32,block:.37,cleave:.33,stand:1,ward:.36,renewal:.43,starfall:.54};
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -122,7 +122,7 @@ function createTroopEffects({ctx,under,X,Z,circle,line,glow,label}){
       const f=active[i],q=(f.age+=dt)/duration[f.kind];
       const zone=f.kind==='cleave'||f.kind==='starfall';
       if(q>=1||(!zone&&f.target.removed)){active.splice(i,1);continue}
-      const x=X(zone?f.x:f.target.x),y=Z(zone?f.z:f.target.y);
+      const x=X(zone?f.x:f.target.x,zone?f.z:f.target.y),y=Z(zone?f.x:f.target.x,zone?f.z:f.target.y);
       const fade=Math.min(1,(1-q)*3);
       ctx.save();under.save();
       ctx.globalAlpha=under.globalAlpha=fade;
@@ -130,17 +130,17 @@ function createTroopEffects({ctx,under,X,Z,circle,line,glow,label}){
         const star=f.kind==='starfall',r=f.radius*S;
         const hue=star?'#e4aeff':'#ffe57e';
         const progress=1-(1-q)**3;
-        circle(under,x,y,r,hue+'44',0,.8);
+        circle(under,x,y,r,hue+'44',0,projection.depth);
         if(star){
           glow(x,y,r*.8,'#b06affc4');
-          circle(under,x,y,r*progress,hue,S*2,.8);
+          circle(under,x,y,r*progress,hue,S*2,projection.depth);
           if(!reduced.matches)for(let j=0;j<8;j++){
             const a=tau*j/8;
             line(ctx,x+Math.cos(a)*r*progress*.65,y+Math.sin(a)*r*progress*.52,
-              x+Math.cos(a)*r*progress,y+Math.sin(a)*r*progress*.8,'#fef6ff',1.8*S);
+              x+Math.cos(a)*r*progress,y+Math.sin(a)*r*progress*projection.depth,'#fef6ff',1.8*S);
           }
         }else{
-          ctx.translate(x,y-10*S);ctx.scale(1,.8);
+          ctx.translate(x,y-10*S);ctx.scale(1,projection.depth);
           ctx.lineWidth=S*(1+4*(1-q));ctx.strokeStyle=hue;
           ctx.beginPath();ctx.arc(0,0,r*.89,Math.PI*.6,Math.PI*.6+tau*progress);ctx.stroke();
         }
@@ -152,7 +152,7 @@ function createTroopEffects({ctx,under,X,Z,circle,line,glow,label}){
         for(let j=0;j<4;j++)circle(ctx,x+S*12*Math.cos(j*2+q*3),y-S*(8+23*q),1.7*S,'#84efff');
       }else{
         const r=(13+10*Math.sin(Math.PI*q))*S;
-        circle(under,x,y,r,'#ffdd69',S*2,.8);
+        circle(under,x,y,r,'#ffdd69',S*2,projection.depth);
         if(!reduced.matches)for(let j=0;j<10;j++){
           const a=j*tau/10+q*2;
           const u=x+r*Math.cos(a),v=y+r*.62*Math.sin(a)-q*S*34;

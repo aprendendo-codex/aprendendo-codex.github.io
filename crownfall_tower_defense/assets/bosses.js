@@ -80,7 +80,7 @@ function createBossDisplay({enemies,state,under,X,Z}){
   // Rising light and fragments distinguish an arrival from a circular
   // attack warning, particularly Frostmaw's ice quake.
   function entrance(e,t,S){
-    const x=X(e.x),y=Z(e.y),r=27+21*(1-(1-t)**3);
+    const x=X(e.x,e.y),y=Z(e.x,e.y),r=27+21*(1-(1-t)**3);
     under.save();under.translate(x,y);under.scale(S,S);
     const strength=Math.min(1,t*7)*(1-t*t);
     under.globalAlpha=strength;
@@ -139,7 +139,7 @@ function createBossDisplay({enemies,state,under,X,Z}){
       if(item.start===undefined){
         // Wait until the boss steps out from behind the live meter. The
         // banner height varies with screen width and simultaneous arrivals.
-        if(item.e.y<40||Z(item.e.y)<root.offsetTop+root.offsetHeight+24*S)continue;
+        if(item.e.y<40||Z(item.e.x,item.e.y)<root.offsetTop+root.offsetHeight+24*S)continue;
         item.start=now;
       }
       const age=(now-item.start)/1.45;

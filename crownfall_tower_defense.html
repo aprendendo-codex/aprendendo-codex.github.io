@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Crownfall • Tower Defense</title>
+<link rel="stylesheet" href="assets/game.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff8c2"/><stop offset=".48" stop-color="#ffc668"/><stop offset=".72" stop-color="#b36a27"/><stop offset="1" stop-color="#ffe4a5"/></linearGradient>
+<symbol id="crest" viewBox="0 0 256 64">
+<g fill="url(#gold)">
+<path id="wing" d="m98 29-80-8 17 8 64 4zm2 7-57-3 13 6 46 1zm3 7H63l13 5 24-1zm-15 8 19-2-12 7zM2 19l9-2 5 4-5 3z"/>
+<use href="#wing" transform="translate(256) scale(-1 1)"/>
+<path stroke="#ffdc81" stroke-width="1" d="M96 16l17 13 3-16 5 9 7-19 7 19 5-9 3 16 17-13-9 28q-23-6-46 0zM105 47q23-6 46 0l-1 6q-22-6-44 0z"/>
+<path fill="#653718" d="m128 18 6 11-6 8-6-8z"/><path fill="#99ecff" d="m128 21 4 8-4 5-4-5z"/>
+<path d="m122 54 6 7 6-7-6-2z"/><circle cx="96" cy="15" r="2.5"/><circle cx="160" cy="15" r="2.5"/>
+</g></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q6-2 10 1 4-3 10-1V5q-5-2-10 1v14"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+<symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9q3 3 0 6m3-9q6 6 0 12"/></symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 3 5q0 13 9 17 9-4 9-17ZM12 7v9m-4-5h8"/></symbol>
+<symbol id="swords" viewBox="0 0 24 24"><path d="m3 3 4 1 14 17m-6-2 5-5M3 3l1 4 13 11M3 21l7-8m3-3 5-6 3-1-1 4-5 5M4 14l5 5"/></symbol>
+</defs></svg>
+<section id="difficultyOverlay">
+  <div id="sparks"></div>
+  <div class="menu">
+    <svg class="crest"><use href="#crest"/></svg>
+    <h1>Crownfall</h1>
+    <div class="sub ornament">Tower Defense</div>
+    <h2 class="choose">Save slot</h2>
+    <div id="slots" role="group" aria-label="Save slot"><button></button><button></button><button></button></div>
+    <button id="resume" hidden>Resume</button>
+    <div id="saveHint">Autosaves between waves</div>
+    <h2 class="choose" id="newGame">Choose Difficulty</h2>
+    <div class="levels">
+      <button data-difficulty="easy"><i class="art"></i><b>Easy</b><span>100% damage</span></button>
+      <button data-difficulty="normal"><i class="art a1"></i><b>Normal</b><span>50% damage</span></button>
+      <button data-difficulty="hard" title="Start with 100 bonus coins"><i class="art a2"></i><b>Hard</b><span>25% damage</span></button>
+    </div>
+    <button class="help how"><svg><use href="#book"/></svg>How to play</button>
+  </div>
+</section>
+<nav><button id="sound" aria-label="Volume controls" aria-expanded="false" aria-controls="mixer" title="Volume controls"><svg><use href="#speaker"/></svg></button><button id="fullscreen" title="Toggle fullscreen" aria-label="Fullscreen"><svg><use href="#expand"/></svg></button><div id="mixer" hidden>
+  <label>Music <output for="music"></output><input id="music" type="range" value="25"></label>
+  <label>Sound effects <output for="effects"></output><input id="effects" type="range" value="50"></label>
+  <label class="muteAll"><input type="checkbox" id="muteAll">Mute all sound</label>
+</div></nav>
+<audio id="score" src="assets/vale.mp3" loop preload="none"></audio>
+<dialog id="overwrite"><h2>Replace saved game?</h2><p></p><div class="row"><button class="done">Cancel</button><button id="replace">Replace</button></div></dialog>
+<div id="saveError" role="alert" hidden>Autosave unavailable. Check browser storage.</div>
+<main hidden data-panel="shop">
+  <section id="board" aria-label="Battlefield">
+    <canvas id="world"></canvas><canvas id="fx"></canvas><div id="picks"></div>
+    <div id="padShop" role="group" aria-label="Build a tower" hidden></div>
+    <section class="inspector" aria-labelledby="inspectorName" hidden>
+      <button id="closeInspector" aria-label="Close tower options">×</button>
+      <h2 id="inspectorName">Select a tower</h2>
+      <div id="inspectorDetails">Select a built tower to inspect, upgrade or sell it.</div>
+      <div id="inspectorHint"></div>
+      <div class="row"><button id="upgradeButton" disabled title="Upgrade (U)">Upgrade</button><button id="sellButton" disabled>Sell</button></div>
+      <div id="towerChoices" role="group" aria-label="Choose a permanent specialization" hidden></div>
+    </section>
+    <div id="bossDisplay" hidden>
+      <div class="bossIntro" role="status" aria-atomic="true" hidden>
+        <i></i><div><small></small><strong></strong><span></span></div>
+      </div>
+      <div class="bossRail"></div>
+    </div>
+    <div id="toast" role="status"></div>
+  </section>
+  <header class="stats">
+    <button id="home" title="Return to title"><svg class="crest"><use href="#crest"/></svg>Crownfall</button>
+    <div><small>Base HP</small><strong id="baseHP"></strong><div class="life"><i></i></div></div>
+    <div><small>Gold</small><strong class="cost" id="coins"></strong></div>
+    <div><small>Wave</small><strong id="wave"></strong></div>
+    <div><small>Enemies</small><strong id="enemyCount"></strong></div>
+    <div><small>Kills</small><strong id="killCount"></strong></div>
+    <div><small>Time</small><strong id="timer">00:00</strong></div>
+  </header>
+  <div id="battleTabs" role="group" aria-label="Battle controls">
+    <button data-panel="shop" aria-pressed="true">Shop</button>
+    <button data-panel="army" aria-pressed="false">Troops</button>
+    <button data-panel="events" aria-pressed="false">Log</button>
+    <button class="help" aria-label="How to play"><svg><use href="#book"/></svg></button>
+  </div>
+  <aside class="left">
+    <section><h2 class="ornament">Build Towers</h2>
+      <div class="row shop"><button data-build="arrow"></button><button data-build="cannon"></button><button data-build="storm"></button></div>
+      <h2 class="ornament">Reinforcements</h2>
+      <div class="row shop"><button data-soldier="melee"></button><button data-soldier="ranged"></button><button data-soldier="healer"></button></div>
+      <div id="buildInfo">Select a free pad to build a tower.</div>
+    </section>
+
+  </aside>
+  <aside class="right">
+    <section class="waves">
+      <h2 id="wavesTitle" class="ornament">Waves</h2>
+      <button id="nextWaveButton">Start wave</button>
+      <div class="row waveOptions"><button id="autoToggle" title="Automatically start the next wave" aria-label="Auto waves">Auto<span> waves</span></button><button id="speedToggle">1×</button></div>
+      <div class="row orders" role="group" aria-label="Tactics">
+        <button id="forwardButton" aria-label="Forward" title="Forward · Advance towards enemies"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 8-8 8 8M4 20l8-8 8 8"/></svg><span>Forward</span></button>
+        <button id="middleButton" aria-label="Middle" title="Middle · Hold the tower line"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#shield"/></svg><span>Middle</span></button>
+        <button id="retreatButton" aria-label="Retreat" title="Retreat · Fall back to the base"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 4 8 8 8-8M4 12l8 8 8-8"/></svg><span>Retreat</span></button>
+      </div>
+    </section>
+    <section class="army"><h2 class="ornament">Tactics</h2>
+      <p id="orderHint" role="status"></p>
+      <h2>Troops <span id="troopCount"></span><span id="troopTitleIcons"></span></h2>
+      <div id="troopPanel"></div>
+    </section>
+    <section class="events"><h2 class="ornament">Battle log</h2><div id="log" aria-live="polite"></div>
+    <p id="consoleTip" hidden></p>
+    <details><summary>Console</summary><div class="row"><input id="consoleInput" placeholder="Enter command"><button id="runConsoleButton">Run</button></div></details></section>
+    <button class="help"><svg><use href="#book"/></svg>How to play</button>
+  </aside>
+  <div id="field" hidden><div id="rangeOverlay"></div></div>
+  <div id="overlay" class="hidden"><section><h2>Base Destroyed</h2><p id="finalStats"></p><button id="restartButton">Restart</button></section></div>
+</main>
+<dialog id="guide"><button class="close" aria-label="Close">×</button>
+<h2 class="ornament">How to play</h2>
+<p>Protect the blue gate at the foot of the valley. If its health drops to zero, the battle ends.</p>
+<details class="bestiary">
+<summary>Enemy field guide</summary>
+<h3>Enemy ranks</h3>
+<p class="rankNote">Count the diamonds beside an enemy’s HP bar. Veterans have one, Elites two and Champions three. Choose a rank to compare stats.</p>
+<section class="rankChoices" role="group" aria-label="Compare enemy ranks">
+<button data-rank="0">Normal</button><button data-rank="1">Veteran</button><button data-rank="2">Elite</button><button data-rank="3">Champion</button>
+</section>
+<p class="rankSummary" aria-live="polite"></p>
+<div data-foe="melee"><i></i><span><strong>Crawler</strong><small></small>Marches in packs. Bombs hit several at once.</span></div>
+<div data-foe="ranged"><i style="background-position-y:20%"></i><span><strong>Slinger</strong><small></small>Attacks from afar. Use Middle to draw it into range.</span></div>
+<div data-foe="fox"><i style="background-position-y:40%"></i><span><strong>Ember Fox</strong><small></small>Fast and fragile. Place Arrow towers near the front.</span></div>
+<div data-foe="ironback"><i style="background-position-y:60%"></i><span><strong>Ironback</strong><small></small>Its shell absorbs 3 damage per hit and most knockback. Use heavy Bomb hits.</span></div>
+<div data-foe="shaman"><i style="background-position-y:80%"></i><span><strong>Briar Shaman</strong><small></small>Restores 24 HP twice to nearby infantry. Hit the whole pack with splash damage.</span></div>
+<h3>Bosses</h3>
+<div><i style="background-position:0 100%"></i><span><strong>Frostmaw · Wave 5</strong>Smashes the marked ground when the blue rings meet. Retreat early to escape.</span></div>
+<div><i style="background-position:33.3333% 100%"></i><span><strong>Ashwing · Wave 10</strong>At half health, fires at up to three troops. Fall back under tower cover.</span></div>
+<div><i style="background-position:66.6667% 100%"></i><span><strong>Colossus · Wave 10</strong>Rolls one power each time. Keep troops clear of its whirlwind.</span></div>
+<div><i style="background-position:100% 100%"></i><span><strong>Wraith King · Wave 10</strong>Splits into smaller spirits three times. Save room for area damage.</span></div>
+</details>
+<h3>Prepare your defenses</h3>
+<p>Select a round pad to choose a tower, or choose a tower in the shop first. Arrows fire rapidly, bombs hit groups and storm bolts stun enemies. Select a tower to see its range, upgrade with <kbd>U</kbd> or sell for 65% of your investment.</p>
+<p>At level 4, choose one free specialization per tower. The choice lasts until you sell it. Each tower can keep fighting while you decide.</p>
+<p><strong>Arrow</strong> · Sniper fires long-range bolts with strong knockback. Rapid Fire alternates two bows for faster, lighter hits.</p>
+<p><strong>Bomb</strong> · Heavy Artillery covers a wide area with slow, powerful shells. Incendiary sets the ground ablaze for three seconds. Overlapping fires stack.</p>
+<p><strong>Storm</strong> · Chain Lightning jumps to up to three more enemies, losing power with each jump. Thunderstorm hits and stuns everyone in a smaller circle.</p>
+<h3>Rally your troops</h3>
+<details id="careerGuide">
+<summary>Troop promotions</summary>
+<h2 class="ornament">Troop promotions</h2>
+<p>Each troop earns its own promotions. New abilities activate automatically and earlier abilities stay unlocked. Select a troop portrait in the roster to check progress.</p>
+<section class="rankChoices" role="group" aria-label="Troop classes">
+<button data-career="melee">Guardian</button><button data-career="ranged">Arcanist</button><button data-career="healer">Healer</button>
+</section>
+<p id="careerProgress"></p>
+<ol id="careerList"></ol>
+</details>
+<p>Guardians hold the line. Arcanists attack at range. Healers top up any wound at full mana. Otherwise they wait until an ally can use a full heal. Green numbers show HP restored.</p>
+<p>HP bars turn amber at 60% and red at 30%. A blue mark identifies allies and a pink mark identifies enemies.</p>
+<p>Use the double arrows to advance or retreat and the shield to hold the middle. ↑ moves one order toward Forward and ↓ toward Retreat. The speed button cycles through 1×, 2× and 3×.</p>
+<p>Forward pursues enemies. Retreat brings everyone back to defend the gate without chasing enemies. Healers can help on the way.</p>
+<p>Middle holds the tower line. If a Slinger attacks from safety, troops fall back to draw it into tower range. If only Slingers remain and towers cannot help, troops advance to finish them. They return automatically when the line needs defending.</p>
+<h3>Survive the waves</h3>
+<p>Start each wave when ready, or turn on Auto waves. Defeat enemies for gold. Expect bosses every fifth wave and a splitting Wraith King every tenth.</p>
+<p>Boss announcements show each new threat’s ability while combat continues. A count beside a boss name means the bar tracks the combined HP of that group. Scars, rubble and arrows on the road are cosmetic.</p>
+<p>Difficulty scales your damage. Easy deals full damage, Normal half, and Hard one quarter with 100 extra gold.</p>
+<button class="done">Got it</button></dialog>
+<dialog id="leave"><h2>Leave battle?</h2><p>You can resume from the last checkpoint. Any wave in progress will restart.</p><div class="row"><button class="done">Stay</button><button id="quit">Leave</button></div></dialog>
+<dialog id="graphicsError"><h2>3D graphics unavailable</h2><p>Keep the assets folder beside index.html and open it in a browser with WebGL and hardware acceleration enabled.</p><button class="done">Close</button></dialog>
+<script src="assets/three.min.js"></script>
+<script src="assets/motion.js"></script>
+<script src="assets/traces.js"></script>
+<script src="assets/armory.js"></script>
+<script src="assets/artillery.js"></script>
+<script src="assets/weather.js"></script>
+<script src="assets/ambience.js"></script>
+<script src="assets/creatures.js"></script>
+<script src="assets/promotions.js"></script>
+<script src="assets/bosses.js"></script>
+<script src="assets/valley.js"></script>
+<script src="assets/interface.js"></script>
+<script src="assets/battle.js"></script>
+</body></html>

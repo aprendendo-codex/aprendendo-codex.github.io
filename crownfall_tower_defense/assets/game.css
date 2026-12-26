@@ -273,6 +273,7 @@ h1{transform:translateX(-.18em)}
 @media(prefers-reduced-motion:reduce){.bossIntro,.bossIntro:after,.bossIntro i{animation:none}.bossIntro:after{display:none}}
 
 #mixer{position:absolute;right:0;top:calc(100% + 9px);width:min(270px,92vw);padding:16px 20px;background:var(--panel);border:1px solid var(--rim);border-radius:9px;box-shadow:0 6px 20px #0008}
+#mixer #resetSound{width:100%;height:40px;border-radius:5px;font-size:15px;margin-top:5px}
 #mixer label{display:block}
 #mixer .muteAll{display:flex;align-items:center;gap:10px;min-height:44px;border-top:1px solid #ac894c77;color:var(--gold);cursor:pointer}
 #mixer #muteAll{width:20px;height:20px;margin:0}

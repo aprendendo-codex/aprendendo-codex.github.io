@@ -114,7 +114,7 @@ function createTroopEffects({projection,ctx,under,X,Z,circle,line,glow,label}){
   function skill(kind,target,text,radius){
     if(kind==='promote'){
       tone(587,.25,659,.036);tone(880,.43,988,.036,.12);
-    }
+    }else sfx(kind);
     active.push({kind,target,text,radius,x:target.x,z:target.y,age:0});
   }
   function frame(dt,S){

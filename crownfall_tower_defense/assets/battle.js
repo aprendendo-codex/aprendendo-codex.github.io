@@ -1035,6 +1035,7 @@ function healthColor(ratio) {
       addLog(`${catalog.name} established${cost ? ` (-${cost} coins)` : ""}.`);
     }
     if (!options.free && !options.restore) {
+      window.sfx?.("build");
       updateHud();
     }
     if (options.autoSelect !== false) {
@@ -1060,6 +1061,7 @@ function healthColor(ratio) {
     }
     const refund = getSellValue(tower);
     state.coins += refund;
+    window.sfx?.("coin");
     addLog(`${tower.stats.name} dismantled (+${refund} coins).`);
     selectTower(null);
     updateHud();
@@ -1269,6 +1271,7 @@ function healthColor(ratio) {
     if (soldier.manaBar) { updateSoldierManaBar(soldier); }
 
     if (restoring) return soldier;
+    window.sfx?.("recruit");
     addLog(`${stats.name} reporting for duty (-${template.cost} coins).`);
     updateHud();
     renderTroopPanel();
@@ -1425,6 +1428,7 @@ function healthColor(ratio) {
       if (branch.shock) projectile.status.duration = branch.shock;
     }
     const shot = launchProjectile(projectile);
+    if(tower.type==="arrow")window.sfx?.("bow");
     view?.fire?.(tower, target, shot);
   }
 
@@ -2623,6 +2627,7 @@ function healthColor(ratio) {
     clearTimeout(autoWaveTimer);
     checkpoint();
     state.wave += 1;
+    window.sfx?.("wave");
     const planned = [];
     const waveIntensity = 1 + Math.max(0, state.wave - 1) * 0.08;
     const meleeCount = Math.round((4 + state.wave * 2) * waveIntensity * 0.75);
@@ -2681,6 +2686,7 @@ function healthColor(ratio) {
     const reward = 50 + state.wave * 18;
     state.coins += reward;
     addLog(`Wave ${state.wave} cleared! Bonus +${reward} coins.`);
+    window.sfx?.("clear");
     nextWaveButton.disabled = false;
     nextWaveButton.textContent = waveActive ? "Wave in progress" : "Start wave";
     if (state.autoNextWave && !gameOver) {
@@ -2778,7 +2784,7 @@ function healthColor(ratio) {
         setTimeout(() => { if (coin && coin.parentNode) coin.parentNode.removeChild(coin); }, 900 + Math.random() * 400);
       }
     }
-    spawnEffect(enemy.x, enemy.y, enemy.stats.effect);
+    view?.burst(enemy.x,enemy.y,enemy.stats.effect,"knockout");
     const index = enemies.indexOf(enemy);
     if (index !== -1) {
       enemies.splice(index, 1);
@@ -3054,6 +3060,7 @@ function healthColor(ratio) {
       return;
     }
     gameOver = true;
+    window.sfx?.("defeat");
     closePadShop();
     selectTower(null);
     fires.length = 0;
@@ -3180,6 +3187,7 @@ function healthColor(ratio) {
       }
     }
     if (restoring) return;
+    window.sfx?.("upgrade");
     addLog(`${tower.stats.name} upgraded to Lv${tower.level}.`);
     updateHud();
     updateInspector(tower);

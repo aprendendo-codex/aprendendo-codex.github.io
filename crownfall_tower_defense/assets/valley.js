@@ -847,13 +847,19 @@ function createValley({towers,soldiers,enemies,projectiles,fires,towerSlots,hand
     data.recoil=0;
     data.slide=Math.min(42,data.offset+distance);
   }
-  function burst(x,z,kind){
-    if(kind==='cannon')tone(130,.18,27,.08);else if(kind!=='gold')tone(kind==='storm'?920:320,.07,90,.025);
+  const impactSounds={
+    cannon:"blast",arrow:"hit",storm:"bolt",fallen:"fall",
+    "🗡️":"sword","💥":"hit","💢":"hit","🔥":"fire","❄️":"ice","🌿":"rustle",
+    "✨":"magic","🌀":"slow","💫":"magic","🎯":"hit","⚡":"bolt","➶":"hit"
+  };
+  function burst(x,z,kind,cue=impactSounds[kind]){
+    if(cue)sfx(cue);
     if(kind==='cannon'||kind==='arrow'||kind==='storm')return;
     const last=effects.at(-1);
     if(!(kind==='💥'&&last?.age===0&&last.x===x&&last.z===z))effects.push({x,z,kind,age:0});
   }
   function heal(target,amount){
+    sfx('heal');
     effects.push({kind:'heal',age:0,target,amount});
   }
   const floor=document.createElement('canvas');

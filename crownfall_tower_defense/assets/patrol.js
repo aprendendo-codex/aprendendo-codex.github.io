@@ -13,9 +13,11 @@ function startPatrol(){
   rim.position.set(2,3,-4);
   scene.add(sun,rim,new T.HemisphereLight(0xe2f0ff,0xb5a4dd,1.7));
   const {Batch,character,paint}=createMiniatures(),motion=createMotion(paint);
+  const landscape=createCitadel(Batch);
+  renderer.autoClear=false;
   const path=new Batch();
   for(let row=-2;row<=2;row++){
-    for(let i=-16;i<=16;i++){
+    for(let i=-50;i<=50;i++){
       const shade=['#62566a','#514b60','#81706c','#766775'][Math.abs(7*i+row)%4];
       const x=i*23+(row%2)*11;
       path.box('#332e42',x,-6,row*13,23,10,13);
@@ -49,19 +51,21 @@ function startPatrol(){
   });
   bolt.visible=false;
   scene.add(bolt);
-  let half,travel,last=0,id,encounter=null,round=0;
+  let w,h,half,travel,last=0,id,encounter=null,round=0;
   const radius=15,speed=28;
   function legLength(){return 2*half+Math.PI*radius}
   function resize(){
-    const w=canvas.clientWidth,h=canvas.clientHeight;
+    w=canvas.clientWidth;h=canvas.clientHeight;
     if(!w||!h)return;
-    renderer.setPixelRatio(Math.min(2,devicePixelRatio));
+    renderer.setPixelRatio(Math.min(1.5,devicePixelRatio,1920/w));
     renderer.setSize(w,h,false);
-    const span=32*w/h;
+    const mobile=w<=h;
+    const height=mobile?Math.min(.13*h,.25*w):Math.min(.21*h,.12*w);
+    const span=32*w/height,offset=mobile?0:span*.45;
     const oldLength=half ? legLength() : 0;
-    half=Math.max(70,Math.min(290,span-43));
+    half=Math.max(70,Math.min(290,span*(mobile?1:.55)-43));
     travel=oldLength ? travel*legLength()/oldLength : -Math.min(76,half-34);
-    Object.assign(camera,{left:-span,right:span,top:32,bottom:-32});
+    Object.assign(camera,{left:-span-offset,right:span-offset,top:64*h/height-32,bottom:-32});
     camera.updateProjectionMatrix();
     draw(0);
   }
@@ -146,6 +150,9 @@ function startPatrol(){
       motion.receive(data,actor,dt);
       motion.animate(data,actor,true,dt,data.walking?speed:0,false);
     }
+    renderer.clear();
+    landscape(renderer,w,h,dt);
+    renderer.clearDepth();
     renderer.render(scene,camera);
   }
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');

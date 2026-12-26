@@ -12,8 +12,8 @@ svg{width:1.3em;height:1.3em;vertical-align:middle}
 svg:not(.crest){stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 h1,h2,h3,b{font-family:Cinzel,Georgia,serif;font-weight:400;margin:0}
 .hidden,[hidden]{display:none!important}
-#difficultyOverlay{position:fixed;inset:0;isolation:isolate;background:linear-gradient(90deg,#0309146e 0%,#03112377 31%,transparent 56%),url(vale.png) center center/cover no-repeat;overflow:auto;display:grid;align-items:center;z-index:5}
-#difficultyOverlay:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 40% 77% at 23% 53%,#04102293,transparent),linear-gradient(transparent 77%,#01071959)}
+#difficultyOverlay{position:fixed;inset:0;isolation:isolate;background:#142139;overflow:auto;display:grid;align-items:center;z-index:5}
+#difficultyOverlay:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#030b1bf2,#051127c9 34%,transparent 60%),linear-gradient(transparent 65%,#01071955)}
 #sparks{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
 #sparks i{position:absolute;bottom:-5%;background:#ffda70;box-shadow:0 0 7px 2px #ff9025;border-radius:80% 10%;height:5px;width:2px;opacity:0;animation:drift 12s linear infinite}
 @keyframes drift{15%,65%{opacity:.86}50%{transform:translate(3vw,-28vh) rotate(55deg)}100%{transform:translate(6vw,-63vh) rotate(-40deg);opacity:0}}
@@ -158,7 +158,7 @@ details .row{margin-top:6px}
 @media(max-width:455px){.rankChoices{grid-template-columns:1fr 1fr}}
 .right>.help{background:#0a1a2ce0;align-self:center;padding:7px 15px;border:1px solid var(--rim)}
 @media(max-height:760px){:root{--head:56px;--gap:7px}main{font-size:12px}aside section{padding:10px}aside h2{font-size:1.15em}.row+h2{margin-top:.55em}.row button{padding:5px 1px}.shop .art{width:clamp(28px,6.4vh,50px)}#log{height:10vh}}
-@media(max-aspect-ratio:1/1){#difficultyOverlay{background-position:65% center;align-items:end}#difficultyOverlay:before{background:linear-gradient(transparent,#030b18f5 65%)}.menu{font-size:min(1.94vw,1.32vh);margin:0 auto}.choose{margin-top:1.6em}.levels span{font-size:1.24em}.menu .help{font-size:1.5em;margin-top:1.4em}}
+@media(max-aspect-ratio:1/1){#difficultyOverlay{align-items:end}#difficultyOverlay:before{background:linear-gradient(transparent 14%,#030b18ea 52%,#030b18ef 82%,transparent 91%)}.menu{font-size:min(1.94vw,1.32vh);margin:0 auto}.choose{margin-top:1.6em}.levels span{font-size:1.24em}.menu .help{font-size:1.5em;margin-top:1.4em}}
 @media(max-width:870px){:root{--side:188px;--gap:5px}main{font-size:11px}aside section{padding:8px}.stats{padding-right:92px}#home{font-size:1.2em}.stats small{font-size:.9em}.stats strong{font-size:1.15em}#troopPanel{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:700px) and (orientation:portrait),(max-aspect-ratio:4/5){
 :root{--head:54px}
@@ -210,7 +210,7 @@ h1{transform:translateX(-.18em)}
   .choose{font-size:1.86em}
 }
 @media(min-aspect-ratio:1/1) and (max-aspect-ratio:1.4/1){
-#difficultyOverlay{background-position:62% center}
+
 #difficultyOverlay:before{background:linear-gradient(90deg,#07101adc,#09132577 40%,transparent 64%)}
 .menu{font-size:1.05vw}
 }
@@ -395,11 +395,8 @@ body:has(main:not([hidden])) nav{top:calc(env(safe-area-inset-top) + var(--head)
 }
 
 
-#patrol{
-  position:absolute;right:0;bottom:0;width:55%;height:min(21vh,12vw);
-  pointer-events:none;mask-image:linear-gradient(90deg,transparent,#000 10%,#000 94%,transparent)
-}
+#patrol{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-2}
 @media(max-aspect-ratio:1/1){
-  #patrol{width:100%;height:min(13dvh,25vw)}
+
   #difficultyOverlay .menu{margin-bottom:min(12dvh,23vw)}
 }

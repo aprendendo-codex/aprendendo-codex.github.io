@@ -2546,7 +2546,7 @@ function progress(){
 function transport(t,run=playing){
  if(run){
   if(!ac)init()
-  if(ac.state==='suspended')ac.resume()
+  if(ac.state==='suspended'||ac.state==='interrupted')ac.resume()
  }
  manual=null
  base=t;playing=run
@@ -2554,11 +2554,58 @@ function transport(t,run=playing){
  $('#play').innerHTML=icon(run?'pause':'play')
  $('#play').setAttribute('aria-label',run?'Pause':'Play')
  rebuild(t);progress()
+ syncMedia()
  if(run)rememberPlay()
  if(library.open)syncPreviews()
 }
-$('#play').onclick=()=>{
- transport(position()>=valMax()?0:position(),!playing)
+function setPlayback(run){
+ if(run===playing)return
+ const t=position()
+ transport(t>=valMax()?0:t,run)
+}
+$('#play').onclick=()=>setPlayback(!playing)
+const mediaActions={
+ play:()=>setPlayback(true),
+ pause:()=>setPlayback(false),
+ nexttrack:newSong
+}
+if(navigator.mediaSession){
+ for(const [action,handler] of Object.entries(mediaActions)){
+  try{navigator.mediaSession.setActionHandler(action,handler)}catch{} // Support varies per action.
+ }
+}
+document.addEventListener('keydown',e=>{
+ if(e.defaultPrevented)return
+ const action=({MediaPlayPause:playing?'pause':'play',MediaPlay:'play',
+  MediaPause:'pause',MediaTrackNext:'nexttrack'})[e.key||e.code]
+ if(!action)return
+ e.preventDefault()
+ if(!e.repeat)mediaActions[action]()
+})
+// Some browsers require a playing media element for system controls.
+// Loop ten seconds of silent mono PCM while Web Audio renders the actual mix.
+let mediaPlayer
+function createMediaPlayer(){
+ const header=Uint8Array.from(atob('UklGRiRxAgBXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQBxAgA='),c=>c.charCodeAt(0))
+ const wav=new Blob([header,new Int16Array(80000)],{type:'audio/wav'})
+ const player=new Audio(URL.createObjectURL(wav))
+ player.loop=true
+ player.onpause=()=>{if(player.paused)setPlayback(false)}
+ player.onplay=()=>{if(!player.paused)setPlayback(true)}
+ return player
+}
+function syncMedia(){
+ const session=navigator.mediaSession
+ if(!session||!ac||'startRendering' in ac)return
+ if(playing){
+  mediaPlayer??=createMediaPlayer()
+  if(mediaPlayer.paused)mediaPlayer.play().catch(()=>{}) // Keep Web Audio usable if blocked.
+ }else mediaPlayer?.pause()
+ session.playbackState=playing?'playing':'paused'
+ const title=$('#songName').textContent
+ if(window.MediaMetadata&&session.metadata?.title!==title)
+  session.metadata=new MediaMetadata({title,artist:'Cadence'})
+ session.setPositionState?.({duration:valMax(),position:Math.min(position(),valMax()),playbackRate:1})
 }
 setInterval(()=>{
  if(!playing)return
@@ -2571,7 +2618,7 @@ $('#duration').onchange=e=>{
  seek.max=parseInt(e.target.value)*60
  $('#end').textContent=format(valMax())
  if(position()>=valMax())transport(0,false)
- else rebuild()
+ else{rebuild();syncMedia()}
 }
 const savedVolume=readPreference('volume')
 const validVolume=n=>Number.isInteger(n)&&n>=0&&n<=100
@@ -2785,7 +2832,10 @@ seedInput.onkeydown=e=>{
  if(e.key==='Enter'&&seedInput.reportValidity())generate(val(seedInput))
 }
 seedInput.onchange=()=>{if(seedInput.reportValidity()&&val(seedInput)!==seed)generate(val(seedInput))}
-$('#titleInput').oninput=e=>$('#songName').textContent=e.target.value.trim()||'Untitled'
+$('#titleInput').oninput=e=>{
+ $('#songName').textContent=e.target.value.trim()||'Untitled'
+ syncMedia()
+}
 let playedRecord=null,generatedSound,knownOrigin
 // Cadence v1. Keep this order and these bounds stable for existing files.
 // Pack the small integer fields as mixed-radix digits, then encode as base64.
@@ -2958,6 +3008,20 @@ function rememberPlay(record=snapshot()){
  try{localStorage.setItem(historyKey,JSON.stringify(recentSongs.map(({data,...entry})=>entry)))}catch{}
  if(recent.open)renderHistory()
 }
+function historyAge(playedAt,now=Date.now()){
+ const minutes=Math.floor((now-playedAt)/60000)
+ if(minutes<1)return 'Just now'
+ if(minutes<60)return minutes+'m ago'
+ const hours=Math.floor(minutes/60)
+ if(hours<24)return hours+'h'+String(minutes%60).padStart(2,'0')+'m ago'
+ return Math.floor(hours/24)+'d '+hours%24+'h ago'
+}
+function refreshHistoryTimes(){
+ for(const time of all('#recentList time')){
+  const age=historyAge(Date.parse(time.dateTime))
+  if(time.textContent!==age)time.textContent=age
+ }
+}
 function renderHistory(){
  const list=$('#recentList')
  list.replaceChildren()
@@ -2971,7 +3035,16 @@ function renderHistory(){
   const origin=row.querySelector('.origin')
   origin.classList.toggle('edited',customized===true)
   origin.innerHTML=customized===null?icon('help')+'Unknown':customized?icon('sliders')+'Customized':icon('sparkles')+'Generated'
-  origin.append(' · '+(playedAt===null?'Time unavailable':new Date(playedAt).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})))
+  origin.append(' · ')
+  if(playedAt===null)origin.append('Time unavailable')
+  else{
+   const time=document.createElement('time')
+   const date=new Date(playedAt)
+   time.dateTime=date.toISOString()
+   time.textContent=historyAge(playedAt)
+   time.setAttribute('aria-label',date.toLocaleString(undefined,{dateStyle:'medium',timeStyle:'medium'}))
+   origin.append(time)
+  }
   row.firstChild.onclick=()=>{
    recent.close()
    openSong(data,0,true)
@@ -2979,7 +3052,14 @@ function renderHistory(){
   list.append(row)
  }
 }
-$('#openRecent').onclick=()=>{renderHistory();recent.showModal()}
+let historyTimer
+$('#openRecent').onclick=()=>{
+ renderHistory()
+ recent.showModal()
+ clearInterval(historyTimer)
+ historyTimer=setInterval(refreshHistoryTimes,10000)
+}
+recent.addEventListener('close',()=>{if(!recent.open)clearInterval(historyTimer)})
 $('#closeRecent').onclick=()=>recent.close()
 function markSaved(record=snapshot()){
  const present=saved.some(entry=>entry.record===record)
@@ -3282,6 +3362,9 @@ function helpFor(el){
  }else if(el.closest('.field')&&el.tagName==='BUTTON'){
   text='Keep this choice when generating new songs. You can still edit the value directly.'
  }else if(el.closest('#recentList')){
+  const time=el.querySelector('time')
+  label=el.querySelector('b').textContent
+  if(time)value=time.getAttribute('aria-label')
   text='Replay this song from the beginning with its latest settings.'
  }else if(el.closest('.savedSong')){
   text=el.classList.contains('preview')?'Play or pause this song while keeping Bookmarks open.':el===el.parentElement.firstChild?'Load the song at its saved position.':el===el.parentElement.lastChild?'Remove this bookmark from the browser.':'Download this bookmarked version as a settings file.'

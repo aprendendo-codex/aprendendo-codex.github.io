@@ -4,9 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cadence — Generative music</title>
+<script>
+function readPreference(key){
+ try{return JSON.parse(localStorage.getItem('cadence.'+key))}catch{return null}
+}
+function savePreference(key,value){
+ try{
+  if(value===null)localStorage.removeItem('cadence.'+key)
+  else localStorage.setItem('cadence.'+key,JSON.stringify(value))
+ }catch{}
+}
+document.documentElement.dataset.theme=readPreference('theme')==='dark'?'dark':'light'
+</script>
 <style>
 *{box-sizing:border-box}
-:root{--ink:#202e2c;--green:#146d60;--line:#e3e5df;--muted:#606d68;--paper:#f8f8f3}
+:root{--ink:#202e2c;--green:#146d60;--line:#e3e5df;--muted:#606d68;--paper:#f8f8f3;
+ --surface:#fff;--inset:#f1f3ee;--tint:#e6f4ef;--label:#495753;--edge:#dce1dc;--off:#ccd2cc;--on-green:white;--edited:#a35a21}
+:root[data-theme=dark]{color-scheme:dark;
+ --ink:#edf6f2;--green:#71dbc2;--line:#344743;--muted:#a5bab3;--paper:#101918;
+ --surface:#192624;--inset:#101c1a;--tint:#23443c;--label:#c3d5d0;--edge:#435954;--off:#566964;--on-green:#102622;--edited:#ffc18a}
+option{background:var(--surface);color:var(--ink)}
 body{margin:0;color:var(--ink);background:var(--paper);font:15px Arial,sans-serif;min-height:100svh;display:flex;flex-direction:column}
 button,select,input{font:inherit;color:inherit;cursor:pointer}
 button,select{border:0;background:none;padding:0}
@@ -15,41 +32,36 @@ button{justify-content:center;gap:8px}
 button:hover,select:hover{color:var(--green);filter:brightness(.94)}
 :focus-visible{outline:3px solid #d78d43;outline-offset:4px}
 svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-header,.transport,main{width:min(1160px,90%);margin:0 auto}
-header,.row{justify-content:space-between}
-header{height:92px}
+main,.transport{width:min(1160px,92%);margin:0 auto}
+.row{justify-content:space-between}
+header{position:sticky;top:0;z-index:4;background:var(--surface);border-bottom:1px solid var(--line)}
 .brand{font-size:26px;font-weight:650;letter-spacing:-1.25px;gap:11px}
 .brand svg{width:39px;height:40px;color:var(--green);stroke-width:2.2}
-.hint{gap:10px;font-size:14px;color:var(--muted)}
-.hint button{margin-left:14px;border-left:1px solid #d6dad3;padding-left:23px;height:23px}
+.hint{grid-area:help;color:var(--muted);justify-self:end}
+.hint button{width:36px;height:40px}
 main{display:grid;grid-template-columns:1.24fr 1fr;align-items:center;gap:6%;flex:1;padding:30px 0 50px}
 .art{text-align:center;min-width:0}
 .visual{width:min(100%,54vh,530px);aspect-ratio:1;margin:auto;position:relative;display:grid;place-items:center;container-type:inline-size}
 canvas{position:absolute;inset:0;width:100%;height:100%}
-canvas:first-child{z-index:1}
-.pulses{display:grid;gap:2.2cqw;position:relative;z-index:2}
-.pulses div{display:flex;justify-content:center;gap:1.4cqw}
-.pulses span{width:1.55cqw;aspect-ratio:1;border-radius:50%;background:currentColor;opacity:.32}
-.pulses .active{opacity:1;box-shadow:0 0 0 .7cqw color-mix(in srgb,currentColor 17%,transparent)}
 h1{font:normal clamp(36px,3.6vw,54px) Georgia,serif;letter-spacing:-1.8px;margin:0}
 .name{justify-content:center;gap:16px;margin-top:14px}
-.circle{border:1px solid #d6dad3;border-radius:50%;width:38px;height:38px}
-.circle:hover{background:white}
+.circle{border:1px solid var(--edge);border-radius:50%;width:38px;height:38px}
+.circle:hover{background:var(--surface)}
 .circle svg{width:18px}
 .meta{color:var(--muted);margin:12px 0 0;font-size:14px;letter-spacing:.2px}
 .meta span{padding:0 9px;color:#929d96}
 .meta,#rangeNote{line-height:1.45;text-wrap:balance}
-.card{background:#fff;border-radius:26px;padding:30px 34px 35px;border:1px solid var(--line);box-shadow:0 8px 28px #28352c06}
+.card{background:var(--surface);border-radius:26px;padding:30px 34px 35px;border:1px solid var(--line);box-shadow:0 8px 28px #28352c06}
 .modes,.ratios{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
-.modes{padding:5px;border-radius:15px;background:#f1f3ee}
-.modes button{height:45px;border-radius:11px;font-weight:500;color:#54605d}
+.modes{padding:5px;border-radius:15px;background:var(--inset)}
+.modes button{height:45px;border-radius:11px;font-weight:500;color:var(--label)}
 .modes svg{width:18px}
-.modes [aria-pressed=true],.play{background:var(--green);color:white}
+.modes [aria-pressed=true],.play{background:var(--green);color:var(--on-green)}
 h2{font-size:20px;letter-spacing:-.65px;gap:11px;margin:0}
 h2 svg{color:var(--green);width:24px;height:24px}
 section{margin-top:30px}
 section+section{padding-top:28px;border-top:1px solid var(--line)}
-.switch{background:#ccd2cc;width:40px;height:23px;border-radius:20px;justify-content:start;padding:3px}
+.switch{background:var(--off);width:40px;height:23px;border-radius:20px;justify-content:start;padding:3px}
 .switch:before{content:"";background:white;width:17px;height:17px;border-radius:50%;box-shadow:0 1px 3px #0002;transition:transform .2s}
 .switch[aria-checked=true]{background:var(--green)}
 .switch[aria-checked=true]:before{transform:translateX(17px)}
@@ -66,62 +78,68 @@ fieldset:disabled{display:none}
  .card input[type=range]{margin-top:6px}
  .card{padding-block:23px}
 }
-label,.label{display:block;margin-top:22px;color:#495753}
+label,.label{display:block;margin-top:22px;color:var(--label)}
 output{font-size:14px;font-weight:600;color:var(--green);font-variant-numeric:tabular-nums}
-input[type=range]{appearance:none;width:100%;margin:10px 0 0;height:20px;background:linear-gradient(to right,var(--green) var(--fill),#e3e8e3 var(--fill)) center/100% 5px no-repeat;display:block}
+input[type=range]{appearance:none;width:100%;margin:10px 0 0;height:20px;background:linear-gradient(to right,var(--green) var(--fill),var(--edge) var(--fill)) center/100% 5px no-repeat;display:block}
 input::-webkit-slider-thumb{appearance:none;width:16px;height:16px;background:var(--green);border-radius:50%}
 input::-moz-range-thumb{background:var(--green);border:none;width:16px;height:16px;border-radius:50%}
 .ratios{grid-template-columns:repeat(4,1fr);gap:10px;margin-top:13px}
-.ratios button{height:39px;border:1px solid #dce1dc;border-radius:10px}
-.ratios [aria-pressed=true]{background:#e7f3ee;border-color:var(--green);color:var(--green);font-weight:bold}
-footer{border-top:1px solid var(--line);background:#fff;position:sticky;bottom:0;z-index:4}
-.transport{height:108px;gap:24px}
-.play{width:58px;height:58px;border-radius:50%;flex:none}
+.ratios button{height:39px;border:1px solid var(--edge);border-radius:10px}
+.ratios [aria-pressed=true]{background:var(--tint);border-color:var(--green);color:var(--green);font-weight:bold}
+.transport{display:grid;grid-template-areas:"brand play options timeline duration volume help";grid-template-columns:auto auto auto minmax(0,1fr) auto auto auto;gap:clamp(8px,1.5vw,24px);padding:14px 0}
+.brand{grid-area:brand;margin-right:1vw}
+.play{grid-area:play}
+.playOptions{grid-area:options;gap:4px}
+.timeline{grid-area:timeline;min-width:0}
+.duration{grid-area:duration;justify-self:start}
+.volume{grid-area:volume;min-width:0}
+.transport input[type=range]{min-width:0;margin:0;background-size:100% 4px}
+#volume{width:clamp(64px,8vw,110px)}
+.playOptions button{width:34px;height:38px}
+#endMode{color:var(--green)}
+#endMode[data-mode="0"]{color:inherit}
+.play{width:48px;height:48px;border-radius:50%;flex:none}
 .play:hover{color:white;background:#0c594e}
 .play svg{fill:currentColor;width:24px;height:24px}
 .timeline{flex:1;gap:17px;font-size:14px;font-variant-numeric:tabular-nums}
-.transport input{margin:0;background-size:100% 4px}
 .transport input::-webkit-slider-thumb{width:13px;height:13px}
 .duration{position:relative;border:1px solid var(--line);border-radius:11px}
 .duration svg{position:absolute;left:13px;pointer-events:none;width:18px}
 .duration svg:last-child{left:auto;right:11px;width:16px}
 select{appearance:none;padding:12px 34px 12px 40px;font-size:14px}
-.volume{gap:14px;padding-left:24px;border-left:1px solid var(--line)}
-.volume input{width:110px}
-dialog{border:none;border-radius:24px;color:inherit;max-width:min(440px,90%);padding:32px;line-height:1.6}
+.volume{gap:10px}
+dialog{background:var(--surface);border:none;border-radius:24px;color:inherit;max-width:min(440px,90%);padding:32px;line-height:1.6}
 dialog::backdrop{background:#142d2966}
 dialog p:last-child{margin-bottom:0}
-@media(max-width:950px){main{gap:3%;grid-template-columns:1fr 1.1fr}.card{padding:23px}.transport{gap:16px}.volume input{width:75px}}
+@media(max-width:950px){main{gap:3%;grid-template-columns:1fr 1.1fr}.card{padding:23px}}
 @media(min-width:741px) and (max-height:830px){
-header{height:72px}main{padding:10px 0 24px}.transport{height:86px}
+main{padding:18px 0 24px}
 .card{padding-top:22px;padding-bottom:22px}section{margin-top:23px}section+section{padding-top:22px}
 label,.label{margin-top:17px}
 }
 @media(max-width:740px){
-header{height:68px}.brand{font-size:22px}.hint{font-size:0;gap:0}.hint button{margin-left:15px;padding-left:15px}
 main{display:block;max-width:500px;padding:6px 0 26px}.visual{width:min(72vw,320px)}.art{margin-bottom:26px}.name{margin-top:4px}.meta{margin-top:8px}
 .card{padding:18px}.modes button{font-size:14px;gap:5px}
-footer{position:sticky;bottom:0}.transport{height:auto;padding:12px 0;display:grid;grid-template-columns:auto auto 1fr auto;gap:10px 15px}
-.timeline{grid-column:1/-1;grid-row:1;font-size:12px}.play{width:46px;height:46px}.volume{padding:0;border:none;justify-content:end;gap:8px}.volume input{width:clamp(38px,14vw,95px)}select{padding:10px 24px 10px 8px}.duration svg:first-child{display:none}.duration svg:last-child{right:5px}
 }
 .art{position:relative}
 .artTools{position:absolute;inset:0 0 auto;z-index:3;display:flex;justify-content:space-between;pointer-events:none}
 .artTools>*{pointer-events:auto}
+.artTools .group{gap:8px}
+body:not(.wide) #wideShuffle{display:none}
+body:not(.wide) .artTools .circle{background:var(--paper)}
 #style{appearance:auto;border:1px solid var(--line);border-radius:18px;padding:6px 8px;background:var(--paper);font-size:13px;align-self:start}
 .wide #style{background:#102838;color:white;border-color:#ffffff40}
-.orbits .visual{border-radius:50%;background:#081925;box-shadow:0 12px 36px #142d291a}
-.orbits .visual>:not(#sky),.art:not(.orbits) #sky{display:none}
-body.wide{background:#081925;color:#fff}
-.wide header,.wide .card,.wide .name,.wide .meta{display:none}
-.wide main{display:grid;grid-template-columns:1fr;padding:0;width:100%}
+.visual{border-radius:50%;background:#030711;box-shadow:0 12px 36px #142d291a}
+body.wide{background:#030711;color:#fff}
+.wide .card,.wide .name,.wide .meta{display:none}
+.wide main{display:grid;grid-template-columns:1fr;padding:0;width:100%;max-width:none}
 .wide .art{margin:0}
-.wide .visual{width:min(94vw,calc(100svh - 135px));box-shadow:none}
+.wide .visual{width:min(94vw,max(100px,calc(100svh - 155px)));box-shadow:none}
 .wide .artTools{inset:16px 18px auto}
 .wide .circle{background:#102838;color:white;border-color:#ffffff40}
-.wide footer{background:#0c202e;border-color:#ffffff20;--green:#63d8c3;--line:#ffffff30}
-.wide footer option{color:#142d29}
-.wide .play{background:#146d60}
-.wide:not(:has(.orbits)){background:var(--paper)}
+.wide header{background:#0c202e;border-color:#ffffff20;--green:#63d8c3;--line:#ffffff30}
+.wide header option{background:#102838;color:white}
+.wide .play{background:#146d60;color:white}
 .modes{grid-template-columns:repeat(4,minmax(0,1fr))}
 .modes button{flex-direction:column;gap:3px;height:48px;font-size:13px}
 @media(max-width:420px),(min-width:741px) and (max-width:950px){.modes button{flex-direction:column;gap:2px;height:47px}}
@@ -130,29 +148,30 @@ body.wide{background:#081925;color:#fff}
 .card:not(.energy) #groove{display:none}
 .card:not(.energy) .kitChoice{display:none}
 .kitChoice{display:flex;align-items:center}
-.kitChoice select,#motion,#recipe,#texture{padding:5px 6px;appearance:auto;background:#f1f3ee;border-radius:6px}
+.kitChoice select,#motion,#recipe,#texture{padding:5px 6px;appearance:auto;background:var(--inset);border-radius:6px}
 .mix{display:flex;gap:20px}.mix label{flex:1;min-width:0}
 .mix .row{flex-wrap:wrap;gap:3px}
 [hidden]{display:none!important}
 .card{min-width:0}
 .cardTop{margin-bottom:19px}
-.views{background:#f1f3ee;border-radius:10px;padding:3px}
+.views{background:var(--inset);border-radius:10px;padding:3px}
 .views button{padding:8px 11px;font-size:13px;border-radius:8px;color:var(--muted)}
-.views [aria-pressed=true]{background:white;box-shadow:0 1px 4px #18342a1c;color:var(--green);font-weight:bold}
-#shuffle{background:var(--green);color:white;width:100%;height:50px;border-radius:13px;font-weight:600;margin:18px 0 0;gap:11px}
-.modes [aria-pressed=true]{background:#fff;color:var(--green);box-shadow:0 1px 5px #18342a20;font-weight:bold}
+.views [aria-pressed=true]{background:var(--surface);box-shadow:0 1px 4px #18342a1c;color:var(--green);font-weight:bold}
+#shuffle{background:var(--green);color:var(--on-green);width:100%;height:50px;border-radius:13px;font-weight:600;margin:18px 0 0;gap:11px}
+.modes [aria-pressed=true]{background:var(--surface);color:var(--green);box-shadow:0 1px 5px #18342a20;font-weight:bold}
 .tabs{margin-top:14px;display:flex;border-bottom:1px solid var(--line)}
 .tabs button{flex:1;padding:12px 0;color:var(--muted);font-size:14px;border-bottom:2px solid transparent}
 .tabs [aria-pressed=true]{border-color:var(--green);color:var(--green);font-weight:bold}
 #recipeBox{margin-top:16px}
 #customStyle,#resetMix{border:1px solid var(--line);border-radius:9px;color:var(--green);font-size:13px;padding:8px 12px}
 #customStyle{width:100%;margin-top:7px}
-#customStyle[aria-pressed=true]{background:#e6f4ef;border-color:var(--green);font-weight:600}
+#customStyle[aria-pressed=true]{background:var(--tint);border-color:var(--green);font-weight:600}
 #customStatus{margin-top:9px}
-#customParts{padding:12px;background:#f3f6f3;border-radius:12px;margin-top:14px}
+.card:has(#advanced[hidden]) #customParts{display:none}
+#customParts{padding:12px;background:var(--inset);border-radius:12px;margin-top:14px}
 #customParts .row{margin:6px 0;gap:8px;flex-wrap:wrap;font-size:13px}
-#customParts select{background:white;border:1px solid var(--line);border-radius:7px;padding:6px;font-size:13px;appearance:auto}
-.partToggles{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-around;margin:12px 0 4px;background:#f3f6f3;padding:10px;border-radius:10px}
+#customParts select{background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:6px;font-size:13px;appearance:auto}
+.partToggles{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-around;margin:12px 0 4px;background:var(--inset);padding:10px;border-radius:10px}
 .card.custom .field button{display:none}
 .card.custom .field select{border-radius:9px}
 #mixPanel>.row{margin-top:14px}
@@ -161,8 +180,8 @@ body.wide{background:#081925;color:#fff}
 #stripList input{width:100%}
 @media(max-width:450px),(min-width:741px) and (max-width:980px){.tabs button{font-size:12px}}
 #presetChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:7px}
-#presetChoices button{min-height:34px;border-radius:9px;border:1px solid var(--line);font-size:13px;color:#455b56;padding:5px 3px}
-#presetChoices [aria-pressed=true]{background:#e6f4ef;color:var(--green);border-color:var(--green);font-weight:600}
+#presetChoices button{min-height:34px;border-radius:9px;border:1px solid var(--line);font-size:13px;color:var(--label);padding:5px 3px}
+#presetChoices [aria-pressed=true]{background:var(--tint);color:var(--green);border-color:var(--green);font-weight:600}
 #recipeNote{margin-top:7px}
 #recipeBox .row{font-size:13px;font-weight:600}
 #ambientMix{font-size:12px;color:var(--green);margin-top:5px;line-height:1.5}
@@ -170,14 +189,14 @@ body.wide{background:#081925;color:#fff}
 .note{font-size:13px;line-height:1.45;color:var(--muted);margin:14px 0 0}
 .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin-top:16px}
 .fields label{margin:0;font-size:13px;display:block}
-.fields select,.fields input{appearance:auto;background:white;padding:7px;width:100%;min-width:0;cursor:pointer;font-size:14px}
+.fields select,.fields input{appearance:auto;background:var(--surface);padding:7px;width:100%;min-width:0;cursor:pointer;font-size:14px}
 .fields input{cursor:text}
-.fields input,.fields .field{border:1px solid #dce1dc;border-radius:9px;height:37px;margin-top:5px}
+.fields input,.fields .field{border:1px solid var(--edge);border-radius:9px;height:37px;margin-top:5px}
 .fields .field select{border-radius:9px}
-.field button{width:32px;height:100%;flex:none;color:#74847f;border-left:1px solid var(--line)}
-.field button[aria-pressed=true]{background:#e7f3ee;color:var(--green);border-radius:0 8px 8px 0}
+.field button{width:32px;height:100%;flex:none;color:var(--muted);border-left:1px solid var(--line)}
+.field button[aria-pressed=true]{background:var(--tint);color:var(--green);border-radius:0 8px 8px 0}
 .field svg{width:16px;height:16px}
-.fieldTitle{font-size:13px;color:#495753}
+.fieldTitle{font-size:13px;color:var(--label)}
 .variety .row{font-size:14px;color:var(--green);font-weight:600}
 .variety .note{display:block;text-align:center;margin:4px 0 0;font-weight:normal}
 .fields .field{display:flex}
@@ -185,8 +204,57 @@ body.wide{background:#081925;color:#fff}
 .keep input{accent-color:var(--green)}
 .name h1{max-width:100%}
 @media(min-width:741px){
- body:not(.wide) main:has(#advanced:not([hidden])) .art{position:sticky;top:5vh;align-self:start}
- body:not(.wide) main:has(#advanced:not([hidden])) .visual{width:min(100%,51vh,530px)}
+ /* Anchor both views to the same top edge, independent of content height. */
+ body:not(.wide) main{
+  align-items:start;align-content:start;
+  padding-block:clamp(14px,calc(10vh - 64px),44px)
+ }
+}
+@media(min-width:741px) and (max-width:1119px){
+ body:not(.wide) .art{position:sticky;top:82px}
+ body:not(.wide) .visual{width:min(100%,51vh,530px)}
+}
+/* Keep the controls in one card until both panels fit beside the visualizer. */
+@media(min-width:1120px){
+ body:not(.wide) main:has(#advanced:not([hidden])){
+  --gap:clamp(16px,1.5vw,30px);
+  width:min(96%,1680px);gap:var(--gap);
+  grid-template-columns:minmax(0,1.1fr) minmax(0,2.5fr)
+ }
+ body:not(.wide) .card:has(#advanced:not([hidden])){
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);
+  align-items:start;gap:var(--gap);padding:0;border:0;background:none;box-shadow:none
+ }
+ .card:has(#advanced:not([hidden]))>.basic,#advanced{
+  min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:26px;
+  box-shadow:0 8px 28px #28352c06;padding:clamp(16px,calc(4vw - 30px),30px)
+ }
+ #advanced .tabs{margin-top:0}
+ #stripList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px}
+ #stripList .row{gap:4px;flex-wrap:wrap}
+ #advanced .fields{gap:10px 12px}
+ #advanced .fields label{min-width:0}
+ #advanced .isoGrid .row{flex-wrap:wrap;gap:3px}
+ #advanced .panel:has(.mix){
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:10px
+ }
+ #advanced .kitChoice{flex-direction:column;align-items:stretch;gap:5px;font-size:13px}
+ #advanced .kitChoice select{font-size:13px}
+ #advanced :is(.mix,section){grid-column:1/-1}
+ #customParts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px}
+ #customParts .row{flex-direction:column;align-items:stretch;gap:4px}
+}
+@media(min-width:1120px) and (max-height:850px){
+ .card:has(#advanced:not([hidden]))>.basic,#advanced{padding-block:16px}
+ #advanced .fields{row-gap:7px;margin-top:10px}
+ #advanced .fields :is(input,.field){height:34px;margin-top:3px}
+ #advanced :is(.note,section,.keep,.kitChoice,.mix label,.isoGrid label,label.row,label[for=carrier],label[for=beat]){margin-top:9px}
+ #advanced section+section{padding-top:10px}
+ #advanced input[type=range]{margin-top:2px}
+ #advanced .note{line-height:1.3}
+ #customParts .row,#advanced .partToggles label{margin-block:2px}
+ #customParts{margin-top:8px;padding:8px}
+ .card:has(#advanced:not([hidden])) .cardTop{margin-bottom:12px}
 }
 #songName{overflow-wrap:anywhere}
 @media(max-width:420px),(min-width:741px) and (max-width:950px){
@@ -203,14 +271,24 @@ body.wide{background:#081925;color:#fff}
 #openLibrary svg,#library button svg{width:17px;height:17px}
 #bookmark{color:var(--green);flex:none}
 #bookmark.saved svg{fill:currentColor}
-#goal{appearance:auto;background:#f1f3ee;border-radius:7px;padding:7px}
-#library{width:490px;max-width:94vw;max-height:85svh;padding:24px;color:var(--ink)}
+#goal{appearance:auto;background:var(--inset);border-radius:7px;padding:7px}
+#library,#recent{width:490px;max-width:94vw;max-height:85svh;padding:24px;color:var(--ink)}
+#recent .note{margin:10px 0 16px}
+#recentList button{flex-direction:row;align-items:center;gap:14px}
+#recentList svg{fill:var(--green);color:var(--green);width:17px}
+#recentList span{display:grid;gap:2px;min-width:0}
+#recentList .origin{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+#recentList .origin svg{width:15px;height:15px;fill:none}
+#recentList .edited svg{color:var(--edited)}
 #library .tools{display:flex;gap:8px;margin:15px 0;flex-wrap:wrap}
-#library .tools button{background:#edf4f0;color:var(--green);border-radius:9px;padding:10px;font-size:14px;flex:1;white-space:nowrap}
-#library .tools button:first-child{background:var(--green);color:white}
+#library .tools button{background:var(--tint);color:var(--green);border-radius:9px;padding:10px;font-size:14px;flex:1;white-space:nowrap}
+#library .tools button:first-child{background:var(--green);color:var(--on-green)}
 .savedSong{display:flex;align-items:center;border-top:1px solid var(--line);gap:5px;padding:9px 0}
 .savedSong button{min-height:36px;min-width:34px;border-radius:8px}
-.savedSong button:hover{background:#edf4f0}
+.savedSong button:hover{background:var(--tint)}
+.savedSong .preview{color:var(--green);background:var(--tint);border-radius:50%;width:36px;flex:none}
+.savedSong .preview.active{background:var(--green);color:var(--on-green)}
+.savedSong .preview svg{fill:currentColor}
 .savedSong button:first-child{flex:1;min-width:0;flex-direction:column;align-items:start;gap:2px;padding:4px;text-align:left}
 .savedSong b{overflow-wrap:anywhere;max-width:100%}
 .savedSong small,#libraryStatus{font-size:13px;color:var(--muted)}
@@ -222,42 +300,118 @@ body.wide{background:#081925;color:#fff}
  #library .tools{gap:5px}
  #goal{max-width:62%;font-size:13px}
 }
-#explain{font-size:13px;margin:0 0 0 6px;padding:6px 10px;border:1px solid #ccd9d3;border-radius:9px;height:auto;color:var(--green)}
-.explaining header{visibility:hidden}
-#explainBar{position:fixed;inset:0 0 auto;z-index:20;background:#163c36;color:white;display:flex;align-items:center;justify-content:center;gap:14px;font-size:14px;padding:7px}
-#endExplain{border-radius:8px;background:white;color:#163c36;padding:7px 14px;font-weight:bold}
-.explaining :is(input,button,select,label){cursor:help}
-#endExplain{cursor:pointer}
+html{scroll-padding-top:100px}
+@media(max-width:980px){
+ .brand{font-size:21px;gap:6px;margin:0}
+ .brand svg{width:30px}
+ .transport{padding:10px 0;gap:8px}
+ .timeline{gap:9px;font-size:12px}
+ .play{width:42px;height:42px}
+ .duration select{padding:9px 25px 9px 9px}
+ .duration svg:first-child{display:none}
+ .duration svg:last-child{right:5px}
+ .playOptions{gap:0}
+ .volume{gap:6px}
+}
+@media(max-width:800px){
+ .transport{grid-template-areas:"brand play options duration volume help" "timeline timeline timeline timeline timeline timeline";grid-template-columns:auto auto auto auto 1fr auto}
+ .volume{justify-content:end}
+ #volume{width:min(100%,140px)}
+ main{padding-top:16px}
+}
+@media(max-width:560px){
+ html{scroll-padding-top:145px}
+ .transport{grid-template-areas:"brand play options help" "timeline timeline timeline timeline" "duration volume volume volume";grid-template-columns:1fr auto auto 1fr;gap:5px 10px}
+ .duration select{padding-block:7px}
+ .volume{gap:12px}
+ #volume{width:min(100%,170px)}
+ h1{font-size:clamp(26px,8vw,36px);letter-spacing:-1px}
+}
+@media(max-width:420px){
+ .transport{grid-template-columns:1fr auto auto auto;column-gap:4px}
+ .brand{font-size:18px}
+ .brand svg{width:24px}
+ .hint button,.playOptions button{width:31px}
+}
+@media(max-width:380px){
+ .card,dialog,#recent,#library{padding:12px;border-radius:16px}
+ .card .row{flex-wrap:wrap;gap:6px}
+ .card select{max-width:100%}
+ .tabs{display:grid;grid-template-columns:1fr 1fr}
+ .fields,.isoGrid{grid-template-columns:1fr}
+ .modes{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .modes button{flex-direction:row;font-size:12px;gap:5px;height:40px}
+ .wide .artTools{inset:6px 5px auto}
+ .artTools .group{gap:3px}
+ .card h2{font-size:16px;gap:5px}
+ .savedSong{flex-wrap:wrap}
+ #savedList .savedSong button:first-child{flex-basis:100%}
+}
+@media(max-width:355px){
+ .brand svg{display:none}
+ .transport{grid-template-areas:"brand play options" "timeline timeline timeline" "duration volume help";grid-template-columns:auto 1fr auto}
+ .play{justify-self:center}
+ .ratios,#presetChoices{grid-template-columns:1fr 1fr;gap:4px}
+ .mix,.kitChoice{flex-direction:column;align-items:stretch}
+ .artTools{position:static;margin-bottom:6px;flex-wrap:wrap}
+ #style{max-width:100%}
+ .cardTop{justify-content:center}
+ .card{overflow-wrap:anywhere}
+}
+@media(max-width:265px){
+ .transport{grid-template-areas:"brand play options" "timeline timeline timeline" "volume volume volume" "duration duration help"}
+ .volume{justify-content:stretch}
+ .modes button{flex-direction:column;height:52px;gap:2px}
+ .views button{font-size:12px;padding-inline:5px}
+ #library .tools{display:grid}
+}
+@media(max-height:450px){
+ header{position:static}
+ html{scroll-padding-top:8px}
+ body:not(.wide) .art{position:static}
+ .transport{padding-block:5px}
+}
+.wide .hint{color:inherit}
 #controlTip{position:fixed;z-index:19;pointer-events:none;width:min(302px,calc(100vw - 32px));background:#163c36;color:#f7fffa;border-radius:12px;padding:12px 15px;font:14px/1.45 Arial,sans-serif;box-shadow:0 7px 24px #0a2a2933;overflow-wrap:anywhere;text-align:left;max-height:calc(100svh - 75px);overflow:auto}
-#controlTip.full{pointer-events:auto;max-height:min(48svh,385px)}
 #controlTip strong{color:#99f1d4;display:block;margin-bottom:4px}
-#controlTip div{margin-top:8px;border-top:1px solid #ffffff30;padding-top:7px}
-#controlTip div b{color:#99f1d4}
-@media(max-width:480px){#explain{margin:0;font-size:12px}.hint{gap:6px}.hint button{margin-left:3px;padding-left:8px}}
 </style>
 </head>
 <body>
-<header>
+<header><div class="transport">
 <div class="brand group"><svg viewBox="0 0 32 32"><path d="M2 14v4M7 9v14M12 3v26M17 7v18M22 11v10M27 6v20M32 14v4" transform="translate(0 1) scale(.94)"/></svg>Cadence</div>
-<div class="hint group"><i data-icon="headphones"></i>Headphones recommended<button id="explain" aria-pressed="false">Explain</button><button aria-label="How it works" onclick="document.querySelector('dialog').showModal()"><i data-icon="help"></i></button></div>
-</header>
-<div id="explainBar" hidden><span>Tap a control to learn about it</span><button id="endExplain">Done</button></div>
+<button class="play" id="play" aria-label="Play"><i data-icon="play"></i></button>
+<div class="group playOptions">
+<button id="restart" aria-label="Restart"><i data-icon="restart"></i></button>
+<button id="endMode" data-mode="0" aria-label="Playback mode: Once"><i data-icon="once"></i></button>
+</div>
+<div class="timeline group"><span id="elapsed">00:00</span><input aria-label="Session position" type="range" id="seek" min="0" max="1500" value="0" step=".1"><span id="end">25:00</span></div>
+<div class="duration group"><i data-icon="timer"></i><select id="duration" aria-label="Session duration"><option>5 min</option><option>15 min</option><option selected>25 min</option><option>30 min</option><option>45 min</option><option>60 min</option></select><i data-icon="down"></i></div>
+<div class="volume"><button id="mute" aria-label="Mute"><i data-icon="volume"></i></button><input aria-label="Volume" type="range" id="volume" value="45"></div>
+<div class="hint group">
+<button id="themeToggle" aria-label="Switch to dark theme"></button>
+<button id="headphones" aria-label="Headphones recommended"><i data-icon="headphones"></i></button>
+<button aria-label="How it works" onclick="document.querySelector('dialog').showModal()"><i data-icon="help"></i></button>
+</div>
+</div></header>
 <div id="controlTip" role="tooltip" hidden></div>
 <main>
-<div class="art orbits">
+<div class="art">
 <div class="artTools">
 <select id="style" aria-label="Visualization"><option>Orbits</option><option>Ribbons</option><option>Bloom</option><option>Pendulums</option><option>Sunflower</option></select>
+<div class="group">
+<button class="circle" id="wideShuffle" aria-label="New song"><i data-icon="shuffle"></i></button>
+<button class="circle" id="openRecent" aria-label="Play history" aria-haspopup="dialog"><i data-icon="history"></i></button>
 <button class="circle" id="expand" aria-label="Expand visualizer"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
 </div>
+</div>
 <div class="visual" aria-hidden="true">
-<canvas width="1400" height="1400"></canvas><canvas width="1400" height="1400"></canvas>
 <canvas id="sky" width="1000" height="1000"></canvas>
-<div class="pulses"><div></div><div></div></div>
 </div>
 <div class="name group"><h1 id="songName" aria-live="polite">Amber Drift</h1><button id="bookmark" class="circle" aria-label="Bookmark song"><i data-icon="bookmark"></i></button></div>
 <p class="meta" id="meta"></p>
 </div>
 <div class="card">
+<div class="basic">
 <div class="row cardTop"><h2>Music style</h2><div class="views group" role="group" aria-label="Controls">
 <button aria-pressed="true">Simple</button><button aria-pressed="false" aria-controls="advanced">Advanced</button>
 </div></div>
@@ -273,6 +427,14 @@ body.wide{background:#081925;color:#fff}
 </div>
 <button id="customStyle" hidden aria-pressed="false"><svg width="17" height="17" viewBox="0 0 24 24"><path d="M3 7h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>Custom</button>
 <p class="note" id="customStatus" hidden></p>
+<div id="customParts" hidden>
+<label class="row">Backing<select id="backing"><option>Off</option><option>Sustained chords</option><option>Piano</option></select></label>
+<label class="row">Melody source<select id="source"><option>Individual voices</option><option>Ensemble</option></select></label>
+<label class="row">Lead<select id="leadVoice"></select></label>
+<label class="row">Reply<select id="replyVoice"></select></label>
+<label class="row">Groove<select id="grooveStyle"><option>Energy</option><option>Tech House</option></select></label>
+<label class="row">Beat timing<select id="beatTiming"><option>Follow sections</option><option>Continuous</option></select></label>
+</div>
 <div id="recipeBox" hidden>
 <div class="row"><span id="presetLabel">Preset</span><select id="recipe" aria-labelledby="presetLabel" hidden></select></div>
 <div id="presetChoices" role="group" aria-labelledby="presetLabel"></div>
@@ -287,24 +449,17 @@ body.wide{background:#081925;color:#fff}
 <label class="keep"><input type="checkbox" id="randomView" checked>Shuffle visuals</label>
 <button id="openLibrary" aria-haspopup="dialog"><i data-icon="bookmark"></i>Bookmarks</button>
 </div>
+</div>
 <div id="advanced" hidden>
+<div class="tabs" role="group" aria-label="Advanced settings"><button aria-pressed="true">Composition</button><button aria-pressed="false">Sound</button><button aria-pressed="false">Rhythm</button><button aria-pressed="false">Mixer</button></div>
 <div class="partToggles" id="customBeat" role="group" aria-label="Beat parts" hidden>
 <label class="keep"><input type="checkbox" id="addDrums">Drums</label>
 <label class="keep"><input type="checkbox" id="addBass">Bass</label>
 <label class="keep"><input type="checkbox" id="addPluck">Pluck</label>
 </div>
-<div class="tabs" role="group" aria-label="Advanced settings"><button aria-pressed="true">Composition</button><button aria-pressed="false">Sound</button><button aria-pressed="false">Rhythm</button><button aria-pressed="false">Mixer</button></div>
 <div class="panel">
 <p class="note" id="lockHelp">Lock a setting to keep it in the next song. Lock binaural or isochronic settings under Sound.</p>
 <label class="keep"><input type="checkbox" id="evolve" checked>Evolving song</label>
-<div id="customParts" hidden>
-<label class="row">Backing<select id="backing"><option>Off</option><option>Sustained chords</option><option>Piano</option></select></label>
-<label class="row">Melody source<select id="source"><option>Individual voices</option><option>Ensemble</option></select></label>
-<label class="row">Lead<select id="leadVoice"></select></label>
-<label class="row">Reply<select id="replyVoice"></select></label>
-<label class="row">Groove<select id="grooveStyle"><option>Energy</option><option>Tech House</option></select></label>
-<label class="row">Beat timing<select id="beatTiming"><option>Follow sections</option><option>Continuous</option></select></label>
-</div>
 <label class="row" id="textureBox" hidden>Melody layers<select id="texture"><option>Follow preset</option><option>Backing only</option><option>One line</option><option>Two lines</option></select></label>
 <div class="fields">
 <label>Song title<input id="titleInput" maxlength="36" value="Amber Drift"></label>
@@ -365,16 +520,10 @@ body.wide{background:#081925;color:#fff}
 </div>
 </div>
 </main>
-<footer><div class="transport">
-<button class="play" id="play" aria-label="Play"><i data-icon="play"></i></button>
-<button id="restart" aria-label="Restart"><i data-icon="restart"></i></button>
-<div class="timeline group"><span id="elapsed">00:00</span><input aria-label="Session position" type="range" id="seek" min="0" max="1500" value="0" step=".1"><span id="end">25:00</span></div>
-<div class="duration group"><i data-icon="timer"></i><select id="duration" aria-label="Session duration"><option>5 min</option><option>15 min</option><option selected>25 min</option><option>30 min</option><option>45 min</option><option>60 min</option></select><i data-icon="down"></i></div>
-<div class="volume"><button id="mute" aria-label="Mute"><i data-icon="volume"></i></button><input aria-label="Volume" type="range" id="volume" value="45"></div>
-</div></footer>
 <dialog><div class="row"><h2>How to use Cadence</h2><button aria-label="Close" onclick="this.closest('dialog').close()"><i data-icon="close"></i></button></div>
-<p>Hover over a control or focus it with the keyboard to see a tip. Choose Explain and tap a control to explore its settings without editing the song. Choose Done or press Escape to finish.</p>
+<p>Hover over a control or focus it with the keyboard to see a tip.</p>
 <p>Choose a style and press Play. New song generates a variation and plays it from the beginning. Open Advanced to edit the composition, sound or rhythm. Locks apply in both views.</p>
+<p>Use the button beside Restart to cycle through Once, Repeat and New song. Once stops at the end. Repeat restarts the same song. New song generates another variation each time. The history button beside Expand replays your last ten songs with their latest settings.</p>
 <p>Recommended keeps the tempo close to the style preset and uses its rhythm ratio. Creative opens up more keys, melodies, arrangements, tempos and ratios. Moving the slider only affects the next song.</p>
 <p>Mix in Soft rain with any preset. In Energy and Tech House, New song keeps your drum kit. Auto varies its hits and groove with each seed. Choose a drum variation in Sound to keep it or compare it while listening. Studio, Deep and Acoustic alternate real drum takes from <a href="https://github.com/sgossner/VCSL" target="_blank" rel="noopener">Versilian’s Community Sample Library</a> (CC0). Follow kit uses plucked double bass with Acoustic and synth bass elsewhere. Under Composition, try Marimba, Chime, Harp, Vibraphone or Piano for a recorded melody.</p>
 <p><b>Each style</b> offers three presets. Pick one to keep its sound, or use Auto to let New song choose. Creative expands the choices within the preset while keeping its tempo range. Follow preset uses the rhythm and tempo changes written for that preset. Steady holds both fixed. Choose Gentle or Flowing to override that.</p>
@@ -383,7 +532,7 @@ body.wide{background:#081925;color:#fff}
 <p><b>Ambient</b> sets the music and rain levels on each new song. Rain study and Night rain use binaural goals for stereo headphones. Soft pulse uses an isochronic tone and gently pulses the music. Adjust the mix in Advanced under Sound. Locked tone settings take priority. Master volume stays where you set it.</p>
 <p><b>Hypnotic</b> pairs two instruments on different grids. Fibonacci drift climbs and descends the Fibonacci ratios. Tidal bells changes tempo gradually. Phase weave shifts accents across longer cycles. Lock tempo or ratio under Rhythm to hold one steady.</p>
 <p><b>Classical</b> uses recordings of upright piano, violin section, flute and harp from Versilian Studios’ <a href="https://github.com/sgossner/VSCO-2-CE" target="_blank" rel="noopener">VSCO 2 Community Edition</a> (CC0). In Advanced, choose an ensemble under Composition. The two polyrhythm patterns carry the melodies. Turn Polyrhythm off to hear the piano accompaniment alone.</p>
-<p><b>Bookmarks</b> saves songs in this browser. Use the bookmark beside the title to save, then open Bookmarks to load, export or import songs. Files contain settings for Cadence, not audio. Export favorites before clearing browser data.</p>
+<p><b>Bookmarks</b> saves songs and playback positions in this browser. Use the bookmark beside the title to save. In Bookmarks, select a title to load the saved position or use Play to listen with the list open. Save current updates the timestamp for an existing mix. Exported files contain only Cadence settings. Export favorites before clearing browser data.</p>
 <p><b>Binaural beats</b> send the carrier tone to the left ear and a higher tone to the right. The beat frequency sets the difference. Use stereo headphones and start at low volume.</p>
 <p>Outside Ambient, binaural beats start off. Creative varies the carrier and beat frequency when you generate a song. Lock them in Advanced under Sound to keep your current values.</p>
 <p><b>Isochronic tones</b> pulse equally in both ears. Pulse rate sets the number of pulses per second. Pitch changes the note. Music pulse lowers the backing music between pulses. Set it to zero for just the pulsing tone over steady music, or set Tone level to zero to pulse only the music.</p>
@@ -404,10 +553,22 @@ body.wide{background:#081925;color:#fff}
 <p id="libraryStatus" role="status"></p>
 <div id="savedList"></div>
 </dialog>
+<dialog id="recent" aria-labelledby="recentTitle">
+<div class="row"><h2 id="recentTitle">Play history</h2><button class="circle" id="closeRecent" aria-label="Close history"><i data-icon="close"></i></button></div>
+<p class="note" id="recentNote"></p>
+<div id="recentList"></div>
+</dialog>
 <div id="toast" role="status" hidden></div>
 <script>
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)]
 const icons={
+moon:'M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z',
+sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
+sparkles:'M10 4l2.5 6L19 13l-6.5 2.5L10 22l-2.5-6.5L1 13l6.5-3zM19 2v6m-3-3h6',
+sliders:'M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+history:'M3 10a9 9 0 1 1 1 7M3 4v6h6M12 7v5l4 2',
+once:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9.5 9l3-2v10M10 17h5',
+repeat:'M17 2l4 4-4 4M21 6H7a4 4 0 0 0-4 4v1M7 22l-4-4 4-4M3 18h14a4 4 0 0 0 4-4v-1',
 bookmark:'M6 3h12v18l-6-4-6 4z',
 download:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
 remove:'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
@@ -428,33 +589,9 @@ const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[k]+'
 all('i').forEach(i=>i.outerHTML=icon(i.dataset.icon))
 </script>
 <script>
-const ribbons=all('canvas:not(#sky)'), rows=all('.pulses div'), tau=2*Math.PI
+const tau=2*Math.PI
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 let mode=0,seed=0,ratio=0
-function paint(){
- const colors=[['#00675e','#e1843e'],['#29558c','#c87c43'],['#755494','#319783'],['#5940bc','#ef5356'],['#036e91','#719628'],['#834166','#be8439'],['#4c51b8','#008678'],['#1a7484','#967049']][mode]
- for(let l=1;l>=0;l--){
-  rows[l].style.color=colors[l]
-  const ctx=ribbons[l].getContext('2d')
-  ctx.setTransform(1.4,0,0,1.4,700,700)
-  ctx.clearRect(-500,-500,1000,1000)
-  ctx.globalAlpha=.72
-  ctx.lineWidth=1.55
-  ctx.strokeStyle=colors[l]
-  for(let j=0;j<86;j++){
-   let p=tau*j/86
-   ctx.beginPath()
-   for(let i=0;i<=640;i++){
-    let t=tau*i/640, a=t+.38+l*1.12+seed*.47
-    let k=(3+(seed+mode)%3)*t
-    let r=300+68*Math.cos(k)+87*Math.cos(p)+29*Math.sin(p*2+k)
-    let u=92*Math.sin(p+k)+30*Math.sin(k)
-    ctx.lineTo(r*Math.cos(a)-u*Math.sin(a),r*Math.sin(a)+u*Math.cos(a))
-   }
-   ctx.closePath();ctx.stroke()
-  }
- }
-}
 const carrier=$('#carrier'), beat=$('#beat'), tempo=$('#tempo'),volume=$('#volume'),seek=$('#seek')
 const rate=$('#rate'),isoPitch=$('#pitch'),level=$('#level'),depth=$('#depth')
 const val=x=>+x.value, on=id=>$(id).getAttribute('aria-checked')==='true'
@@ -1087,10 +1224,7 @@ function showBar(bar){
  if(visualRatio!==bar.id){
   visualRatio=bar.id
   buildSky()
-  rows.forEach((row,i)=>{
-   current[i]=null
-   row.replaceChildren()
-  })
+  current.fill(null)
  }
 }
 const fibRatios=[0,4,7,12]
@@ -1109,11 +1243,57 @@ motion.onchange=()=>{
  }else if(ratio===12)ratio=previousRatio===12?0:previousRatio
  update();rebuild()
 }
-const art=$('.art'), sky=$('#sky'), space=sky.getContext('2d')
+const sky=$('#sky'), space=sky.getContext('2d')
 const backdrop=document.createElement('canvas')
 const bg=backdrop.getContext('2d')
 let tracks=[],settled=[],palette,view='Orbits'
-const stars=document.createElement('canvas')
+const guides=document.createElement('canvas')
+// Keep the original spiral fixed across view changes and resizes.
+const stars=Array.from({length:500},(_,i)=>{
+ const j=i+1,a=j*2.39996,r=475*Math.sqrt((j*137%503)/503)
+ // Mostly faint pinpoints, with a few brighter, slightly tinted stars.
+ const sample=Math.sin(j*78.233)*43758.5453
+ const power=(sample-Math.floor(sample))**4
+ const color=j%9===0?'#ffe4c5':j%3===0?'#bad6ff':'#edf5ff'
+ return {x:r*Math.cos(a),y:r*Math.sin(a),size:.64+1.1*Math.sqrt(power),color,
+  light:(.65+.35*r/475)*(.21+.51*power),phase:a,rate:power>.8?tau/(9+j%11):0}
+})
+const starTurnSeconds=1800
+function drawStars(c,clock){
+ const t=reduced.matches?0:clock
+ c.save()
+ c.rotate(t*tau/starTurnSeconds)
+ for(const star of stars){
+  const {x,y,size,color,light,phase,rate}=star
+  c.globalAlpha=light
+  if(rate){
+   c.globalAlpha*=1+.17*Math.sin(phase+t*rate)
+   disc(c,x,y,6,color+'12')
+   disc(c,x,y,3,color+'2a')
+  }
+  disc(c,x,y,size,color)
+ }
+ c.restore()
+}
+function drawComet(c,clock){
+ if(reduced.matches)return
+ // One short pass per minute, at a different angle each time.
+ const pass=Math.floor(clock/60)
+ const u=(clock%60-18-9*Math.sin(pass*2.4))/5
+ if(u<0||u>1)return
+ c.save()
+ c.rotate(.55+pass*2.4)
+ c.translate(640*u-320,-330)
+ c.globalAlpha=.55*Math.sin(Math.PI*u)
+ const tail=c.createLinearGradient(-48,0,0,0)
+ tail.addColorStop(0,'#a7cdff00')
+ tail.addColorStop(1,'#cbe4ffb0')
+ c.fillStyle=tail
+ c.beginPath();c.moveTo(-48,0);c.lineTo(0,-1.5);c.lineTo(0,1.5);c.fill()
+ disc(c,0,0,5,'#bcdcff28')
+ disc(c,0,0,2,'#edf7ff')
+ c.restore()
+}
 // Match subdivisions in order within each voice. Keep the downbeat unique.
 // Extra branches grow from (or fold into) the nearest surviving branch.
 function layout(id){
@@ -1121,7 +1301,7 @@ function layout(id){
  return counts.map((count,i)=>Array.from({length:count},(_,step)=>({
   i,step,count,offset:step/count,dir:i?-1:1,color:palette[i],size:1,
   r:422-gap*(step+(i?counts[0]+.5:0)),
-  reach:411-step*286/(count-1),x:step-(count-1)/2
+  reach:411-step*286/(count-1)
  })))
 }
 function branches(from,to){
@@ -1154,7 +1334,7 @@ function interpolate(from,to,elapsed,before,after,oldCycle,newCycle,startPhase=0
   const step=elapsed<0?(old?a.step:-1):(next?b.step:-1)
   return {...b,step,size:mix(+old,+next,t),count:mix(a.count,b.count,t),
    offset:mix(a.offset,b.offset,t),r:mix(a.r,b.r,t),
-   reach:mix(a.reach,b.reach,t),x:mix(a.x,b.x,t)}
+   reach:mix(a.reach,b.reach,t)}
  })
 }
 function visualTracks(clock){
@@ -1195,29 +1375,75 @@ function arc(c,r,start,end,color,width,reverse=false){
  c.beginPath();c.arc(0,0,r,start,end,reverse)
  c.lineWidth=width;c.strokeStyle=color;c.stroke()
 }
+// Bake the dust texture once so it can drift independently of the stars.
+function makeNebula(){
+ // Accumulate before rounding. Stacking faint canvas gradients reinforces
+ // the browser's repeating dither pattern, especially in wide view.
+ const cool=new Float32Array(512*512),warm=new Float32Array(512*512)
+ let seed=751
+ const random=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
+ for(let i=0;i<240;i++){
+  const x=random()*392-196
+  const y=46*Math.sin(x/62)-28+(random()+random()-1)*72
+  const radius=8+random()**2*66
+  const field=x+random()*100<50?cool:warm
+  for(let row=Math.max(-256,Math.floor(y-radius));row<=255&&row<=y+radius;row++){
+   for(let col=Math.max(-256,Math.floor(x-radius));col<=255&&col<=x+radius;col++){
+    const d=((col-x)**2+(row-y)**2)/(radius*radius)
+    if(d<1)field[(row+256)*512+col+256]+=4*(1-d)**4
+   }
+  }
+ }
+ function tint(a,b){
+  const layer=document.createElement('canvas')
+  layer.width=layer.height=512
+  const c=layer.getContext('2d'),pixels=c.createImageData(512,512)
+  for(let i=0;i<cool.length;i++){
+   const density=cool[i]+warm[i]
+   if(!density)continue
+   const r=Math.hypot(i%512-256,Math.floor(i/512)-256)
+   const fade=Math.max(0,Math.min(1,(230-r)/95))
+   for(let k=0;k<3;k++)pixels.data[4*i+k]=(cool[i]*a[k]+warm[i]*b[k])/density
+   pixels.data[4*i+3]=255*(1-Math.exp(-density/255))*fade
+  }
+  c.putImageData(pixels,0,0)
+  return layer
+ }
+ return [tint([49,156,174],[147,105,204]),tint([78,122,204],[183,93,172])]
+}
+const nebula=makeNebula()
+function drawNebula(c,clock){
+ const t=reduced.matches?0:clock
+ const turn=4*starTurnSeconds
+ const mix=.5-.5*Math.cos((t%480)*tau/480)
+ c.save()
+ c.rotate(-.62+(t%turn)*tau/turn)
+ c.globalAlpha=.56*(1-mix)
+ c.drawImage(nebula[0],-500,-500,1000,1000)
+ c.globalAlpha=.56*mix
+ c.drawImage(nebula[1],-500,-500,1000,1000)
+ c.restore()
+}
 function buildSky(){
  const size=document.body.classList.contains('wide')?1600:1000
  if(sky.width!==size)sky.width=sky.height=size
  backdrop.width=backdrop.height=size
  bg.setTransform(size/1000,0,0,size/1000,size/2,size/2)
  const haze=bg.createRadialGradient(0,0,5,0,0,495)
- haze.addColorStop(0,'#173a48');haze.addColorStop(.75,'#0c2131');haze.addColorStop(1,'#081925')
+ haze.addColorStop(0,'#0d2030');haze.addColorStop(.75,'#070f20');haze.addColorStop(1,'#030711')
  disc(bg,0,0,500,haze)
- for(let j=1;j<=500;j++){
-  const a=j*2.39996,r=475*Math.sqrt((j*137%503)/503)
-  disc(bg,r*Math.cos(a),r*Math.sin(a),.5+j%4*.33,'#d5faff42')
- }
  for(let j=0;j<120;j++){
   bg.rotate(tau/120);bg.fillStyle=j%5?'#badede42':'#badede90'
   bg.fillRect(-1,452,2,j%5?5:12)
  }
  palette=[['#55ead9','#ffb562'],['#84bfff','#ffd782'],['#c5a5ff','#63f4c8'],['#b49aff','#ff796e'],['#5bdcff','#cafa68'],['#ffafd5','#ffda8a'],['#aca4ff','#4cf2cb'],['#77dfff','#ffd391']][mode]
- // Keep a clean background for frames with moving geometry.
- stars.width=stars.height=size
- stars.getContext('2d').drawImage(backdrop,0,0)
+ // Cache stationary guides separately so stars always pass behind them.
+ guides.width=guides.height=size
+ const g=guides.getContext('2d')
+ g.setTransform(size/1000,0,0,size/1000,size/2,size/2)
  tracks=settled=layout(visualRatio).flat()
  morphKey=''
- drawGuides(bg)
+ drawGuides(g)
 }
 // Keep the note targets visible even when a bob crosses them.
 function bead(c,x,y,r,color,hit=0){
@@ -1231,39 +1457,48 @@ function bead(c,x,y,r,color,hit=0){
 function arcAt(c,x,y,r,color,width){
  c.save();c.translate(x,y);arc(c,r,0,tau,color,width);c.restore()
 }
-// Each stationary petal spans one subdivision. Its tip is the onset.
+// Both layers grow from the hub. Bend the sides in opposite directions
+// while keeping each petal's outermost point on its exact note angle.
+function bloomPetal(r,count,dir){
+ const path=new Path2D(),span=Math.PI/count
+ const width=1.48-.85/count
+ for(let j=-40;j<=40;j++){
+  const u=j/40,inward=Math.abs(u)**1.6
+  const radius=r-(r-35)*inward
+  const a=span*(width*u+dir*.5*inward)
+  path.lineTo(radius*Math.sin(a),-radius*Math.cos(a))
+ }
+ path.closePath()
+ return path
+}
 // The shared hand crosses both rows at once on the downbeat.
 function drawBloom(c,phase,clock){
  const hand=tau*phase
- for(const r of [226,397])arc(c,r,0,tau,'#dff8ff42',2)
+ for(const r of [226,397])arc(c,r,0,tau,'#dff8ff23',1.5)
  const both=current[0]&&current[1]&&Math.abs(current[0].at-current[1].at)<.01
  const match=both?Math.min(noteGlow(0,0,clock),noteGlow(1,0,clock)):0
- for(const {i,count,step,color,offset,size} of tracks){
+ const petals=[]
+ for(const {i,count,step,color,offset,size,dir} of tracks){
   if(size<.01)continue
-  const r=i?226:397,base=i?46:246,angle=tau*offset
+  const r=i?226:397
   const hit=noteGlow(i,step,clock)
-  const span=Math.min(1.1,Math.PI/count)
-  const width=size*Math.min((r-base)*.8,(r+base)*.52*Math.sin(span))
-  c.save();c.rotate(angle)
-  c.translate(0,-base*(1-size));c.scale(1,size)
-  const fill=c.createLinearGradient(0,-base,0,-r)
-  fill.addColorStop(0,color+'04');fill.addColorStop(1,color+Math.round(42+hit*95).toString(16))
-  c.fillStyle=fill;c.strokeStyle=color;c.lineWidth=2+hit*3
-  c.beginPath();c.moveTo(0,-base)
-  for(const side of [-1,1]){
-   const w=side*width
-   if(side<0)c.bezierCurveTo(w,-base-(r-base)*.32,w*.86,-r+(r-base)*.28,0,-r)
-   else c.bezierCurveTo(w*.86,-r+(r-base)*.28,w,-base-(r-base)*.32,0,-base)
-  }
-  c.globalAlpha=.72+hit*.28;c.fill();c.stroke()
-  // Fill each petal from the tip as its note sounds.
-  if(hit>.02){
-   c.save();c.clip()
-   c.globalAlpha=hit*.52;c.fillStyle=color
-   c.fillRect(-width,-r,width*2,(r-base)*(1-hit**3))
-   c.restore()
-  }
-  c.globalAlpha=1
+  c.save();c.rotate(tau*offset);c.scale(size,size)
+  const petal=petals[i]??=bloomPetal(r,count,dir)
+  const fill=c.createRadialGradient(0,0,35,0,0,r)
+  fill.addColorStop(0,color+'00')
+  fill.addColorStop(.55,color+Math.round(19+hit*76).toString(16))
+  fill.addColorStop(1,color+Math.round(55+hit*120).toString(16))
+  c.fillStyle=fill;c.fill(petal)
+  const edge=c.createRadialGradient(0,0,35,0,0,r)
+  edge.addColorStop(0,color+'18');edge.addColorStop(1,color)
+  c.strokeStyle=edge;c.lineWidth=2.5+hit*3;c.stroke(petal)
+  c.restore()
+ }
+ // Keep every target above both layers during ratio changes.
+ for(const {i,step,color,offset,size} of tracks){
+  if(size<.01)continue
+  const r=(i?226:397)*size,hit=noteGlow(i,step,clock)
+  c.save();c.rotate(tau*offset)
   disc(c,0,-r,17*size,'#0c2131')
   arcAt(c,0,-r,17*size,color,3*size)
   disc(c,0,-r,(5+hit*8)*size,hit>.2?'#fff':color)
@@ -1277,7 +1512,7 @@ function drawBloom(c,phase,clock){
   c.globalAlpha=1
  }
  c.save();c.rotate(hand)
- c.fillStyle='#ffffff93';c.fillRect(-1.5,-437,3,437)
+ c.fillStyle='#ffffff93';c.fillRect(-1.5,-437,3,392)
  for(const {i,step,color} of tracks){
   if(step)continue
   const r=i?226:397
@@ -1285,9 +1520,9 @@ function drawBloom(c,phase,clock){
   bead(c,0,-r,10,color)
  }
  c.restore()
- disc(c,0,0,23,'#102331')
- arc(c,19,0,tau,match>.1?'#fff':'#bddada',3+match*5)
- disc(c,0,0,6+match*6,'#fff')
+ disc(c,0,0,45,'#102331')
+ drawCelestialBody(c,seed%3,clock,.73)
+ arc(c,45,0,tau,match>.1?'#fff':'#bddada',2+match*5)
 }
 // Opposing banks of pendulums fan out from the hub. Each bob crosses
 // its own center mark on the scheduled subdivision, once every bar.
@@ -1325,12 +1560,12 @@ function drawPendulums(c,phase,clock){
   c.restore()
  }
  disc(c,0,0,78,'#0d2331')
+ drawCelestialBody(c,seed%3,clock,.76)
  for(const {offset,i,color,count,size} of tracks){
   if(size<.01)continue
   const a=tau*offset+phase*tau*(i?-1:1)
   arc(c,i?47:67,a,a+.8*tau*size/count,color,4)
  }
- bead(c,0,0,15,'#e2ffff')
 }
 function noteGlow(i,step,clock){
  return current[i]?.step===step?Math.exp(-Math.max(0,clock-current[i].at)/.18):0
@@ -1362,13 +1597,154 @@ function buildSunflower(c){
   arcAt(c,x,y,16*size,color,3*size)
   disc(c,x,y,4*size,color)
  }
- // The center follows the golden-angle seed arrangement in a sunflower.
- for(let n=0;n<55;n++){
-  const a=n*tau/(phi*phi),r=6.8*Math.sqrt(n)
-  disc(c,r*Math.cos(a),r*Math.sin(a),3.8,'#fff1b9b0')
+}
+let musicMeter,meterSamples,auraLevel=0,lastMeterTime=0
+function musicGlow(){
+ if(!playing||!musicMeter||reduced.matches)return 0
+ musicMeter.getFloatTimeDomainData(meterSamples)
+ let energy=0
+ for(const sample of meterSamples)energy+=sample*sample
+ const rms=Math.sqrt(energy/meterSamples.length)
+ const target=rms/(rms+.06)
+ const now=ac.currentTime,dt=Math.max(0,now-lastMeterTime)
+ lastMeterTime=now
+ // Follow attacks quickly and let the light fall away more slowly.
+ auraLevel+=(target-auraLevel)*(1-Math.exp(-dt/(target>auraLevel?.06:.32)))
+ return auraLevel
+}
+function drawCelestialBody(c,kind,clock,scale=1,light=musicGlow()){
+ const t=reduced.matches?0:clock
+ c.save()
+ c.scale(scale,scale)
+ const tint=['#78edff','#ffce60','#ff8656'][kind]
+ const aura=c.createRadialGradient(0,0,16,0,0,64)
+ aura.addColorStop(0,tint);aura.addColorStop(1,tint+'00')
+ c.globalAlpha=.09+.38*light
+ disc(c,0,0,64,aura)
+ c.globalAlpha=1
+ function halo(radius,color){
+  const glow=c.createRadialGradient(0,0,12,0,0,radius)
+  glow.addColorStop(0,color+'af');glow.addColorStop(1,color+'00')
+  disc(c,0,0,radius,glow)
+ }
+ function belt(r,h,start,color,width){
+  c.beginPath();c.ellipse(0,0,r,h,0,start,start+Math.PI)
+  c.strokeStyle=color;c.lineWidth=width;c.stroke()
+ }
+ if(kind===0){
+  c.rotate(-.39)
+  function rings(start){
+   belt(41,11,start,'#b2e3ff90',6)
+   belt(46,13,start,'#e1faff',2)
+   belt(50,14,start,'#88bfdb95',1.3)
+  }
+  rings(Math.PI)
+  const surface=c.createRadialGradient(-10,-17,1,-7,-10,39)
+  surface.addColorStop(0,'#e0fff9');surface.addColorStop(.48,'#61c8cf')
+  surface.addColorStop(.8,'#246398');surface.addColorStop(1,'#102048')
+  disc(c,0,0,28,surface)
+  c.save();c.clip()
+  for(const y of [-16,-10,3,12]){
+   c.beginPath();c.moveTo(-30,y);c.quadraticCurveTo(0,y+10,30,y)
+   c.strokeStyle=y<0?'#e2ffff55':'#132d5d55';c.lineWidth=y===3?5:2;c.stroke()
+  }
+  // Project cloud streaks around the sphere, keeping its light and rings fixed.
+  for(let j=0;j<9;j++){
+   const angle=t*tau/48+j*2.4,depth=Math.cos(angle)
+   if(depth<=0)continue
+   const y=(j*13%34)-19,r=Math.sqrt(28*28-y*y)
+   c.beginPath()
+   c.ellipse(r*Math.sin(angle),y+4*depth,(5+j%4)*depth,1.3,0,0,tau)
+   c.globalAlpha=.32*depth
+   c.fillStyle='#e0ffff';c.fill()
+  }
+  c.restore()
+  rings(0)
+ }else if(kind===1){
+  const pulse=Math.sin(t*tau/9),breath=1+.035*pulse
+  c.scale(breath,breath)
+  c.save()
+  c.globalAlpha=.88+.12*pulse
+  halo(52+2*pulse,'#ff8532')
+  c.restore()
+  for(let j=0;j<24;j++){
+   c.rotate(tau/24)
+   c.beginPath();c.moveTo(-4,19);c.lineTo(0,j%6===0?50:j%3===0?37:25+j*7%8)
+   c.lineTo(4,19);c.fillStyle=j%3?'#ffa54699':'#ffdf8deb';c.fill()
+  }
+  const sun=c.createRadialGradient(-4,-5,3,0,0,23)
+  sun.addColorStop(0,'#fffef2');sun.addColorStop(.78,'#ffe99e');sun.addColorStop(1,'#ffab44')
+  disc(c,0,0,23,sun)
+ }else{
+  c.rotate(-.28)
+  // Draw the far side first so the dark center hides passing highlights.
+  function swirl(front){
+   c.save()
+   c.beginPath();c.rect(-54,front?0:-14,108,14);c.clip()
+   for(let j=0;j<3;j++){
+    const a=j*tau/3+t*tau/21
+    c.beginPath();c.ellipse(0,0,49,8,0,a,a+.45+j*.15)
+    c.strokeStyle='#fff4c6ac';c.lineWidth=front?4:2.5;c.stroke()
+   }
+   c.restore()
+  }
+  halo(48,'#f26537')
+  belt(49,8,Math.PI,'#ff8349aa',4)
+  swirl(false)
+  arc(c,24,0,tau,'#ff984f',7)
+  arc(c,22,Math.PI,tau,'#fff1b5',3)
+  disc(c,0,0,20,'#010209')
+  c.lineCap='round'
+  belt(49,8,0,'#ff7b38',7)
+  belt(49,8,0,'#ffcb85',3)
+  swirl(true)
+  belt(46,15,0,'#ffaf7399',1.6)
+ }
+ c.restore()
+}
+function drawSunflowerComet(c,track,u){
+ const {size,color}=track
+ const r=6.5*(size+u)
+ const [x,y]=spiralPoint(track,u)
+ // Keep the tail proportional to the head on both spirals.
+ const [ax,ay]=spiralPoint(track,u+.01)
+ const fullSpan=.08*r/Math.hypot(ax-x,ay-y)
+ const span=Math.min(u,fullSpan)
+ const path=[]
+ for(let j=0;j<=16;j++)path.push(spiralPoint(track,u-span*j/16))
+ // Use the local tangent for both the rounded nose and the curved sides.
+ const frames=path.slice(0,16).map(([px,py],j)=>{
+  const [fx,fy]=j?path[j-1]:[ax,ay]
+  const [bx,by]=path[j+1]
+  const angle=Math.atan2(fy-by,fx-bx)
+  return {px,py,angle,nx:-Math.sin(angle),ny:Math.cos(angle)}
+ })
+ function layer(radius,length,fill,start=0,offset=0){
+  const {px,py,angle,nx,ny}=frames[start]
+  c.beginPath()
+  c.arc(px+nx*offset,py+ny*offset,radius,angle-Math.PI/2,angle+Math.PI/2)
+  for(let j=1;j<2*length;j++){
+   const k=Math.min(j,2*length-j),t=k/length
+   const p=frames[start+k]
+   const width=radius*(1-t*t*(2-t))
+   const d=offset+(j<=length?width:-width)
+   c.lineTo(p.px+p.nx*d,p.py+p.ny*d)
+  }
+  c.closePath();c.fillStyle=fill;c.fill()
+ }
+ const rim=`rgb(${color.slice(1).match(/../g).map(hex=>Math.round(parseInt(hex,16)*.62))})`
+ layer(r,15,rim)
+ layer(.77*r,12,color)
+ layer(.49*r,8,'#eefaff')
+ const streak=.11*r*span/fullSpan
+ if(streak>0){
+  layer(streak,7,color,4,1.13*r)
+  layer(streak,7,rim,6,-1.1*r)
  }
 }
 function drawSunflower(c,phase,clock){
+ // Animate separately from the cached spiral guides.
+ drawCelestialBody(c,seed%3,clock)
  const match=current.every(Boolean)&&Math.abs(current[0].at-current[1].at)<.01
  if(match){
   const glow=noteGlow(0,0,clock)
@@ -1384,12 +1760,7 @@ function drawSunflower(c,phase,clock){
   if(size<.01)continue
   const u=((phase+1-offset)%1)*size
   const hit=noteGlow(i,step,clock)
-  if(!reduced.matches&&on('#rhythm')){
-   c.beginPath()
-   for(let j=0;j<=12;j++)c.lineTo(...spiralPoint(track,Math.max(0,u-.18*(1-j/12))))
-   c.strokeStyle=color;c.lineWidth=4;c.stroke()
-   bead(c,...spiralPoint(track,u),(6+5*u)*size,color)
-  }
+  if(!reduced.matches&&on('#rhythm'))drawSunflowerComet(c,track,u)
   if(hit>.025){
    const [x,y]=spiralPoint(track,1)
    c.globalAlpha=hit
@@ -1403,9 +1774,15 @@ function drawSunflower(c,phase,clock){
 function drawSky(clock){
  const c=space,s=sky.width/1000
  c.setTransform(s,0,0,s,sky.width/2,sky.width/2)
- const moving=tracks!==settled
- c.drawImage(moving?stars:backdrop,-500,-500,1000,1000)
- if(moving)drawGuides(c)
+ c.globalCompositeOperation='copy'
+ c.drawImage(backdrop,-500,-500,1000,1000)
+ c.globalCompositeOperation='source-over'
+ drawNebula(c,clock)
+ drawStars(c,clock)
+ drawComet(c,clock)
+ if(view==='Ribbons')return drawRibbons(c,clock)
+ if(tracks!==settled)drawGuides(c)
+ else if(view==='Orbits'||view==='Sunflower')c.drawImage(guides,-500,-500,1000,1000)
  const phase=reduced.matches||!on('#rhythm')?0:phaseAt(clock)
  if(view==='Sunflower')return drawSunflower(c,phase,clock)
  if(view==='Bloom')return drawBloom(c,phase,clock)
@@ -1440,7 +1817,6 @@ function drawSky(clock){
   disc(c,0,0,radius,color);disc(c,0,0,radius*.57,'#fffef5')
   c.restore()
  }
- arc(c,45,0,tau,'#bcf7ff60',2)
  if(electronic() && (!custom||custom.drums) && playing && !reduced.matches && !houseBreak(Math.floor(phaseAt(clock)))){
   const phase=phaseAt(clock)
   const volume=sectionAt(Math.floor(phase),phase%1)?.value('kick')??1
@@ -1448,17 +1824,16 @@ function drawSky(clock){
   arc(c,49+kick*23,0,tau,mode===HOUSE?'#cafa68':'#ff9688',.1+kick*6)
   glow=Math.max(glow,kick)
  }
- disc(c,0,0,10+glow*10,'#d5ffff')
+ // Let the ring carry the beat independently of the object's slow motion.
+ arc(c,45,0,tau,'rgba(188,247,255,'+(.38+.45*glow)+')',2+glow*2)
+ drawCelestialBody(c,seed%3,clock,.75)
 }
 function describe(b,label){b.setAttribute('aria-label',label)}
 $('#style').onchange=function(){
  setVisual(this.selectedIndex)
  buildSky()
  tracks=visualTracks(playing?position():base)
- if(!playing){
-  if(view==='Ribbons')drawPulses()
-  else drawSky(base)
- }
+ if(!playing)drawSky(base)
 }
 $('#expand').onclick=function(){
  const wide=document.body.classList.toggle('wide')
@@ -1469,21 +1844,92 @@ $('#expand').onclick=function(){
  window.scrollTo(0,0)
 }
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&document.body.classList.contains('wide'))$('#expand').click()
+ if(e.key==='Escape'&&!$('dialog[open]')&&document.body.classList.contains('wide'))$('#expand').click()
 })
 // Follow the same start times as the oscillators, including output latency.
 const hits=[[],[]], current=[null,null]
 let frame
-function drawPulses(){
- rows.forEach((row,i)=>{
-  const dots=on('#rhythm')?tracks.filter(t=>t.i===i):[]
-  if(row.childElementCount!==dots.length)row.innerHTML='<span></span>'.repeat(dots.length)
-  dots.forEach(({x,step,size},j)=>{
-   const dot=row.children[j],shift=x-j+(dots.length-1)/2
-   dot.style.transform='translateX('+shift*2.95+'cqw) scale('+size+')'
-   dot.classList.toggle('active',current[i]?.step===step)
-  })
- })
+// Sample the two edges once per angle. The strands between them converge
+// wherever the ribbon turns edge-on, creating the bright folds.
+const ribbonSteps=256,ribbonPoints=new Float32Array(ribbonSteps*4)
+const ribbonMotion={at:0,time:0,level:0,beats:[{attack:0,pulse:0},{attack:0,pulse:0}]}
+function updateRibbonMotion(clock){
+ const motion=ribbonMotion
+ const elapsed=clock-motion.at
+ const reset=reduced.matches||elapsed<-.1||elapsed>.5
+ // Ignore small audio timestamp reversals and ease back after a late frame.
+ const dt=reset?0:Math.max(0,Math.min(elapsed,.05))
+ motion.at=reduced.matches?0:reset?clock:Math.max(clock,motion.at)
+ if(reset){
+  motion.time=reduced.matches?0:clock
+  motion.level=0
+ }else{
+  motion.time+=dt
+  const lag=Math.max(0,clock-motion.time)
+  motion.time+=Math.min(dt*.2,lag*dt*4)
+  motion.level+=(musicGlow()-motion.level)*(1-Math.exp(-dt/.18))
+ }
+ for(let i=0;i<2;i++){
+  const beat=motion.beats[i],note=current[i]
+  if(reset){beat.attack=beat.pulse=0;continue}
+  const strength=note?Math.exp(-Math.max(0,clock-note.at)/.32):0
+  // Two stages round off the attack as well as the release on retriggers.
+  beat.attack+=(strength-beat.attack)*(1-Math.exp(-dt/.075))
+  beat.pulse+=(beat.attack-beat.pulse)*(1-Math.exp(-dt/.095))
+ }
+ return motion
+}
+function drawRibbons(c,clock){
+ const {time:t,level,beats}=updateRibbonMotion(clock)
+ const lobes=3+(seed+mode)%3
+ c.save()
+ c.globalCompositeOperation='lighter'
+ for(let i=0;i<2;i++){
+  const dir=i?-1:1,pulse=beats[i].pulse
+  for(let j=0;j<ribbonSteps;j++){
+   const a=j*tau/ribbonSteps,x=Math.cos(a),y=Math.sin(a)
+   const k=lobes*(a-seed*.47)+i*Math.PI-dir*t*.29
+   const fold=k+1.1*Math.sin(2*a+dir*t*.47)+dir*t*.73
+   const radius=302+(56+20*level)*Math.cos(k)+23*Math.sin(2*a+dir*t*.54)
+     +23*pulse*Math.cos(3*a-dir*t*2.4)
+   const width=(52+18*level)*Math.sin(fold)
+   const skew=42*Math.cos(fold)
+   const p=j*4
+   // Keep the folds clear of the rhythm rings and outer ticks.
+   const inner=302+126*Math.tanh((radius-width-302)/145)
+   const outer=302+126*Math.tanh((radius+width-302)/145)
+   const center=(inner+outer)/2,spread=(outer-inner)/2
+   ribbonPoints[p]=center*x
+   ribbonPoints[p+1]=center*y
+   ribbonPoints[p+2]=spread*x-skew*y
+   ribbonPoints[p+3]=spread*y+skew*x
+  }
+  c.strokeStyle=palette[i]
+  for(let j=-12;j<=12;j++){
+   const u=j/12,edge=Math.abs(j)===12
+   c.globalAlpha=(edge?.53:.26)+.12*level+.22*pulse
+   c.lineWidth=edge?2:1.35
+   c.beginPath()
+   for(let p=0;p<ribbonPoints.length;p+=4){
+    c.lineTo(ribbonPoints[p]+u*ribbonPoints[p+2],ribbonPoints[p+1]+u*ribbonPoints[p+3])
+   }
+   c.closePath();c.stroke()
+  }
+ }
+ c.restore()
+ drawCelestialBody(c,seed%3,clock,1.15,level)
+ if(!on('#rhythm'))return
+ // Opposite orbits at roughly equal linear speeds, independent of tempo.
+ const radii=[137,92]
+ const seconds=reduced.matches?0:clock
+ const rotation=[tau*seconds/180,-tau*seconds/120]
+ radii.forEach((r,i)=>arc(c,r,0,tau,palette[i]+'48',1.6))
+ for(const {i,step,offset,size,color} of tracks){
+  if(size<.01)continue
+  const a=tau*offset+rotation[i],x=radii[i]*Math.sin(a),y=-radii[i]*Math.cos(a)
+  if(current[i]?.step===step)bead(c,x,y,10*size,color,noteGlow(i,step,clock))
+  else disc(c,x,y,7*size,color+'a0')
+ }
 }
 function animate(){
  const now=playing ? (ac.getOutputTimestamp?.().contextTime ??
@@ -1492,20 +1938,14 @@ function animate(){
  const active=barAt(clock)
  showBar(active)
  tracks=visualTracks(clock)
- ribbons.forEach((ribbon,i)=>{
-  const queue=hits[i]
+ hits.forEach((queue,i)=>{
   while(queue.length && queue[0].time<=now){
    const hit=queue.shift()
    if(hit.bar!==active.index)continue
    current[i]=hit
   }
-  const age=current[i]?now-current[i].time:Infinity
-  const pulse=Math.min(1,age/.025)*Math.exp(-Math.max(0,age-.025)/.18)
-  ribbon.style.transform=reduced.matches?'none':
-    'rotate('+clock*(i?-.043:.063)+'rad) scale('+(1+.047*pulse)+')'
  })
- if(art.classList.contains('orbits'))drawSky(clock)
- else drawPulses()
+ drawSky(clock)
  if(playing||manual)frame=requestAnimationFrame(animate)
 }
 function resetVisual(){
@@ -1551,6 +1991,12 @@ function init(context=new AudioContext()){
  rainGain=ac.createGain();rainGain.gain.value=0
  shower.connect(rainGain).connect(master);shower.start()
  music=ac.createGain();music.connect(master)
+ // Meter the music alone, excluding the rain and listening tones.
+ musicMeter=ac.createAnalyser()
+ musicMeter.fftSize=2048
+ meterSamples=new Float32Array(musicMeter.fftSize)
+ music.connect(musicMeter)
+ auraLevel=lastMeterTime=0
  noise=ac.createBuffer(1,Math.ceil(.3*ac.sampleRate),ac.sampleRate)
  const data=noise.getChannelData(0)
  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
@@ -2059,6 +2505,39 @@ function rebuild(start){
  next=Array.from({length:4},()=>({bar:first.index,step:0,resume:true}))
  schedule(pos)
 }
+const library=$('#library')
+const recent=$('#recent'),endMode=$('#endMode')
+const endModes=['Once','Repeat','New song']
+function showEndMode(index){
+ endMode.dataset.mode=index
+ endMode.innerHTML=icon(['once','repeat','shuffle'][index])
+ describe(endMode,'Playback mode: '+endModes[index])
+}
+const savedMode=readPreference('endMode')
+if(Number.isInteger(savedMode)&&endModes[savedMode])showEndMode(savedMode)
+endMode.onclick=()=>{
+ const index=(Number(endMode.dataset.mode)+1)%endModes.length
+ showEndMode(index)
+ savePreference('endMode',index)
+ notice(endModes[index])
+}
+const themeToggle=$('#themeToggle')
+function showTheme(){
+ const dark=document.documentElement.dataset.theme==='dark'
+ themeToggle.innerHTML=icon(dark?'sun':'moon')
+ describe(themeToggle,dark?'Switch to light theme':'Switch to dark theme')
+}
+themeToggle.onclick=()=>{
+ const root=document.documentElement
+ root.dataset.theme=root.dataset.theme==='dark'?'light':'dark'
+ savePreference('theme',root.dataset.theme)
+ showTheme()
+}
+showTheme()
+function finishSong(){
+ if(endMode.dataset.mode==='2')newSong()
+ else transport(0,endMode.dataset.mode==='1')
+}
 const valMax=()=>Number(seek.max)
 const format=t=>[Math.floor(t/60),Math.floor(t%60)].map(n=>String(n).padStart(2,'0')).join(':')
 function progress(){
@@ -2075,13 +2554,15 @@ function transport(t,run=playing){
  $('#play').innerHTML=icon(run?'pause':'play')
  $('#play').setAttribute('aria-label',run?'Pause':'Play')
  rebuild(t);progress()
+ if(run)rememberPlay()
+ if(library.open)syncPreviews()
 }
 $('#play').onclick=()=>{
  transport(position()>=valMax()?0:position(),!playing)
 }
 setInterval(()=>{
  if(!playing)return
- if(position()>=valMax())transport(0,false)
+ if(position()>=valMax())finishSong()
  else{schedule();progress()}
 },100)
 $('#restart').onclick=()=>transport(0)
@@ -2092,15 +2573,24 @@ $('#duration').onchange=e=>{
  if(position()>=valMax())transport(0,false)
  else rebuild()
 }
-let last=45
-volume.oninput=()=>{
+const savedVolume=readPreference('volume')
+const validVolume=n=>Number.isInteger(n)&&n>=0&&n<=100
+if(validVolume(savedVolume?.value))volume.value=savedVolume.value
+let last=val(volume)||(validVolume(savedVolume?.last)&&savedVolume.last)||45
+function showVolume(){
  fill(volume)
  if(ac)master.gain.setTargetAtTime(val(volume)/100,ac.currentTime,.025)
  $('#mute').innerHTML=icon(val(volume)?'volume':'mute')
  $('#mute').setAttribute('aria-label',val(volume)?'Mute':'Unmute')
 }
+showVolume()
+volume.oninput=()=>{
+ if(val(volume))last=val(volume)
+ savePreference('volume',{value:val(volume),last})
+ showVolume()
+}
 $('#mute').onclick=()=>{
- if(val(volume)){last=val(volume);volume.value=0}else volume.value=last
+ volume.value=val(volume)?0:last
  volume.oninput()
 }
 for(const control of [carrier,beat,rate,isoPitch,level,depth])control.oninput=()=>{update();tune()}
@@ -2244,15 +2734,23 @@ texture.onchange=()=>{
  update();rebuild()
 }
 function generate(value,run=playing){
+ savePreference('pendingMix',null)
+ const fresh=value!==seed||generatedSound===undefined
+ if(fresh)playedRecord=null
  seed=value;seedInput.value=seed
  if(!custom){levels={};compose()}
- $('#titleInput').value=$('h1').textContent=seedTitle(seed)
- update();paint();transport(0,run)
+ $('#titleInput').value=$('#songName').textContent=seedTitle(seed,mode)
+ update()
+ if(fresh){
+  generatedSound=snapshot(true)
+  knownOrigin=true
+ }
+ transport(0,run)
 }
-function seedTitle(value){
+function seedTitle(value,style=0){
  const first=['Amber','Velvet','Silver','Quiet','Golden','Ocean','Lunar','Soft']
  const second=['Drift','Tide','Bloom','Haze','Echo','Light','Rain','Mist','Waves']
- return first[value%8]+' '+second[value%9]
+ return first[(value+style)%8]+' '+second[(value+style*5)%9]
 }
 const randomView=$('#randomView'),visual=$('#style')
 try{randomView.checked=localStorage.getItem('cadence.shuffle')!=='0'}catch{}
@@ -2262,9 +2760,9 @@ randomView.onchange=()=>{
 function setVisual(index){
  visual.selectedIndex=index
  view=visual.value
- art.classList.toggle('orbits',view!=='Ribbons')
 }
-$('#shuffle').onclick=()=>{
+$('#shuffle').onclick=$('#wideShuffle').onclick=newSong
+function newSong(){
  let value
  do{value=1+Math.floor(Math.random()*999999)}while(value%72===seed%72 || (electronic() && take.value==='auto' && value%4===seed%4))
  if(profile&&autoRecipe&&chooseRecipe(value)===profile&&Math.random()<.65){
@@ -2281,16 +2779,17 @@ $('#shuffle').onclick=()=>{
   setVisual((visual.selectedIndex+1+Math.floor(Math.random()*(count-1)))%count)
  }
  generate(value,true)
+ markSaved()
 }
 seedInput.onkeydown=e=>{
  if(e.key==='Enter'&&seedInput.reportValidity())generate(val(seedInput))
 }
 seedInput.onchange=()=>{if(seedInput.reportValidity()&&val(seedInput)!==seed)generate(val(seedInput))}
 $('#titleInput').oninput=e=>$('#songName').textContent=e.target.value.trim()||'Untitled'
-loadTones();generate(0,false)
+let playedRecord=null,generatedSound,knownOrigin
 // Cadence v1. Keep this order and these bounds stable for existing files.
 // Pack the small integer fields as mixed-radix digits, then encode as base64.
-const library=$('#library'),storageKey='cadence.songs.v1'
+const storageKey='cadence.songs.v1'
 const parts=['key','scale','chords','melody','voice','arrangement','bass','pluck','ensemble']
 const checks=[evolve,keepTempo,keepRatio,$('#keepBeats'),keepIso]
 const switches=[$('#rhythm'),$('#beats'),$('#iso')]
@@ -2355,17 +2854,17 @@ function unpackMix(record){
  if(bytes.length!==cursor)throw Error()
  return data
 }
-function snapshot(){
+function snapshot(soundOnly=false){
  const digits=[seed,mode,ratio,...parts.map(id=>song[id]),
   flags(parts,id=>locked.has(id)),flags(checks,x=>x.checked),flags(switches,x=>on('#'+x.id)),
-  ...menus.map(x=>x.selectedIndex),...sliders.map(x=>(val(x)-Number(x.min))/tick(x))]
+  ...menus.map(x=>soundOnly&&(x===visual||x.id==='duration')?0:x.selectedIndex),...sliders.map(x=>(val(x)-Number(x.min))/tick(x))]
  const bounds=mode===AMBIENT?limits5:recipes.indexOf(profile)>=12?limits4:recipes.indexOf(profile)>=4?limits3:profile?limits2:limits
  if(profile)digits.push(recipes.indexOf(profile),Number(autoRecipe),texture.selectedIndex)
  let packed=1n
  digits.forEach((digit,i)=>packed=packed*BigInt(bounds[i])+BigInt(digit))
  let bytes=''
  while(packed){bytes+=String.fromCharCode(Number(packed&255n));packed>>=8n}
- const name=$('#songName').textContent
+ const name=soundOnly?seedTitle(seed):$('#songName').textContent
  return mixRecord((bounds===limits5?'^':bounds===limits4?'@':bounds===limits3?'!':profile?'~':'')+btoa(bytes)+(name===seedTitle(seed)?'':'|'+name))
 }
 function unpackSong(record){
@@ -2395,7 +2894,9 @@ function unpackSong(record){
  if(fib?!fibRatios.includes(r):r===12)throw Error()
  return {id,auto,layers,name,value,style,r,settings,locks,toggles,enabled,indexes,values}
 }
-function openSong(data){
+function openSong(data,seconds=0,preview=false,restoring=false){
+ if(!restoring)savePreference('pendingMix',null)
+ playedRecord=null
  rememberTones()
  custom=data.custom?{...data.custom}:null
  levels={...data.levels}
@@ -2415,8 +2916,13 @@ function openSong(data){
  setVisual(visual.selectedIndex)
  seek.max=parseInt($('#duration').value)*60
  $('#end').textContent=format(valMax())
- library.close()
- update();paint();transport(0)
+ if(!preview)library.close()
+ update()
+ const record=snapshot()
+ const previous=recentSongs.find(entry=>entry.record===record)
+ generatedSound=previous?.generatedSound??snapshot(true)
+ knownOrigin=previous?.knownOrigin??false
+ transport(seconds<valMax()?seconds:0,preview||playing)
  markSaved()
 }
 let saved=[],noticeTimer
@@ -2427,16 +2933,68 @@ function notice(text){
  clearTimeout(noticeTimer)
  noticeTimer=setTimeout(()=>toast.hidden=true,2800)
 }
-function markSaved(){
- const present=saved.includes(snapshot())
+const historyKey='cadence.history.v1'
+function readHistory(){
+ try{
+  return JSON.parse(localStorage.getItem(historyKey)||'[]').slice(0,10).map(item=>{
+   const {record,playedAt,generatedSound,knownOrigin,customized}=typeof item==='string'?{record:item}:item
+   const data=unpackSong(record)
+   return {record,data,generatedSound,knownOrigin:knownOrigin===true,
+    playedAt:Number.isFinite(playedAt)&&Number.isFinite(new Date(playedAt).getTime())?playedAt:null,
+    customized:typeof customized==='boolean'?customized:(data.custom||data.levels?true:null)}
+  })
+ }catch{return []}
+}
+let recentSongs=readHistory()
+function rememberPlay(record=snapshot()){
+ if(playedRecord===record)return
+ savePreference('pendingMix',null)
+ const playedAt=playedRecord===null?Date.now():recentSongs.find(entry=>entry.record===playedRecord)?.playedAt??Date.now()
+ playedRecord=record
+ const data=unpackSong(record)
+ const edited=!!custom||!!data.levels||snapshot(true)!==generatedSound
+ const customized=edited||knownOrigin?edited:null
+ recentSongs=[{record,data,playedAt,generatedSound,knownOrigin,customized},...recentSongs.filter(entry=>entry.data.value!==seed)].slice(0,10)
+ try{localStorage.setItem(historyKey,JSON.stringify(recentSongs.map(({data,...entry})=>entry)))}catch{}
+ if(recent.open)renderHistory()
+}
+function renderHistory(){
+ const list=$('#recentList')
+ list.replaceChildren()
+ $('#recentNote').textContent=recentSongs.length?'Choose a song to replay it from the start. History keeps the latest settings for each of your last 10 seeds.':'Play a song to start your history.'
+ for(const {data,playedAt,customized} of recentSongs){
+  const row=document.createElement('div')
+  row.className='savedSong'
+  row.innerHTML='<button>'+icon('play')+'<span><b></b><small></small><small class="origin"></small></span></button>'
+  row.querySelector('b').textContent=data.name
+  row.querySelector('small').textContent=songDetails(data)
+  const origin=row.querySelector('.origin')
+  origin.classList.toggle('edited',customized===true)
+  origin.innerHTML=customized===null?icon('help')+'Unknown':customized?icon('sliders')+'Customized':icon('sparkles')+'Generated'
+  origin.append(' · '+(playedAt===null?'Time unavailable':new Date(playedAt).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})))
+  row.firstChild.onclick=()=>{
+   recent.close()
+   openSong(data,0,true)
+  }
+  list.append(row)
+ }
+}
+$('#openRecent').onclick=()=>{renderHistory();recent.showModal()}
+$('#closeRecent').onclick=()=>recent.close()
+function markSaved(record=snapshot()){
+ const present=saved.some(entry=>entry.record===record)
  $('#bookmark').classList.toggle('saved',present)
  describe($('#bookmark'),present?'Saved · Open bookmarks':'Bookmark song')
 }
 function readSaved(){
  const records=JSON.parse(localStorage.getItem(storageKey)??'[]')
  if(!Array.isArray(records))throw Error()
- records.forEach(unpackSong)
- return records
+ return records.map(item=>{
+  const {record,seconds,savedAt}=typeof item==='string'?{record:item}:item
+  unpackSong(record)
+  return {record,seconds:Number.isFinite(seconds)&&seconds>=0?seconds:0,
+   savedAt:Number.isFinite(savedAt)&&Number.isFinite(new Date(savedAt).getTime())?savedAt:null}
+ })
 }
 function refreshSaved(){
  try{saved=readSaved();return true}
@@ -2447,14 +3005,16 @@ function writeSaved(records){
  saved=records
  markSaved()
 }
-function saveCurrent(){
+function saveCurrent(event){
  const record=snapshot()
  try{
   const entries=readSaved()
-  if(entries.includes(record)){showLibrary();notice('Already bookmarked.');return}
-  writeSaved([record,...entries])
+  const exists=entries.some(entry=>entry.record===record)
+  if(exists&&event.currentTarget===$('#bookmark')){showLibrary();return}
+  const seconds=position()
+  writeSaved([{record,seconds:seconds>=valMax()?0:seconds,savedAt:Date.now()},...entries.filter(entry=>entry.record!==record)])
   if(library.open)renderList()
-  notice('Bookmarked “'+$('#songName').textContent+'”.')
+  notice((exists?'Updated':'Bookmarked')+' “'+$('#songName').textContent+'” at '+format(saved[0].seconds)+'.')
  }catch{notice('Could not save in this browser. Use Bookmarks → Export current to keep a copy.')}
 }
 function exportSong(record){
@@ -2466,29 +3026,53 @@ function exportSong(record){
  link.click()
  setTimeout(()=>URL.revokeObjectURL(link.href),30000)
 }
+function syncPreviews(){
+ const current=playing?snapshot():null
+ for(const button of all('.savedSong .preview')){
+  const active=button.dataset.record===current
+  button.classList.toggle('active',active)
+  button.innerHTML=icon(active?'pause':'play')
+  describe(button,(active?'Pause ':'Play ')+button.dataset.name)
+ }
+}
+function songDetails(data){
+ return (data.custom?'Custom / ':'')+(recipes[data.id]?.name||all('.modes button')[data.style].textContent)+' · '+(40+data.values[1])+' BPM · #'+data.value
+}
 function renderList(){
  const list=$('#savedList')
  list.replaceChildren()
  $('#libraryStatus').textContent=saved.length?saved.length+(saved.length===1?' song':' songs')+' saved in this browser.':'No bookmarks yet. Save the current song to start your list.'
- for(const entry of saved){
-  const data=unpackSong(entry)
+ for(const {record,seconds,savedAt} of saved){
+  const data=unpackSong(record)
   const row=document.createElement('div')
   row.className='savedSong'
-  row.innerHTML='<button><b></b><small></small></button><button>'+icon('download')+'</button><button>'+icon('remove')+'</button>'
-  const [load,download,remove]=row.children
+  row.innerHTML='<button><b></b><small></small><small></small></button><button class="preview"></button><button>'+icon('download')+'</button><button>'+icon('remove')+'</button>'
+  const [load,preview,download,remove]=row.children
   load.firstChild.textContent=data.name
-  load.lastChild.textContent=(data.custom?'Custom / ':'')+(recipes[data.id]?.name||all('.modes button')[data.style].textContent)+' · '+(40+data.values[1])+' BPM · #'+data.value
-  load.onclick=()=>openSong(data)
+  load.children[1].textContent=songDetails(data)
+  load.lastChild.textContent=format(seconds)+(savedAt===null?'':' · '+new Date(savedAt).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}))
+  load.onclick=()=>openSong(data,seconds)
+  preview.dataset.record=record
+  preview.dataset.name=data.name
+  let pausedAt
+  preview.onclick=()=>{
+   if(playing&&snapshot()===record){
+    pausedAt=position()
+    transport(pausedAt,false)
+   }else if(!playing&&snapshot()===record&&position()===pausedAt)transport(pausedAt,true)
+   else openSong(data,seconds,true)
+  }
   describe(download,'Export '+data.name)
-  download.onclick=()=>exportSong(entry)
+  download.onclick=()=>exportSong(record)
   describe(remove,'Delete '+data.name)
   remove.onclick=()=>{
    if(!confirm('Remove “'+data.name+'” from bookmarks?'))return
-   try{writeSaved(readSaved().filter(x=>x!==entry));renderList()}
+   try{writeSaved(readSaved().filter(x=>x.record!==record));renderList()}
    catch{notice('Could not remove the bookmark.')}
   }
   list.append(row)
  }
+ syncPreviews()
 }
 function showLibrary(){
  const available=refreshSaved()
@@ -2519,24 +3103,56 @@ $('#songFile').onchange=e=>{
  importSong(file)
 }
 window.addEventListener('storage',e=>{
+ if(e.key===historyKey||e.key===null){
+  recentSongs=readHistory()
+  if(recent.open)renderHistory()
+ }
  if(e.key===storageKey||e.key===null){
   if(library.open)showLibrary();else refreshSaved()
   markSaved()
  }
 })
+function loadInitialSong(){
+ const pending=readPreference('pendingMix')
+ if(typeof pending==='string'){
+  try{return openSong(unpackSong(pending),0,false,true)}catch{savePreference('pendingMix',null)}
+ }
+ if(recentSongs.length)openSong(recentSongs[0].data)
+ else generate(0,false)
+}
+loadTones()
+loadInitialSong()
 refreshSaved()
 markSaved()
-document.addEventListener('click',markSaved)
-document.addEventListener('input',markSaved)
-document.addEventListener('change',markSaved)
+function syncSongEdits(){
+ const record=snapshot()
+ markSaved(record)
+ if(playedRecord!==null&&record!==playedRecord)rememberPlay(record)
+}
+document.addEventListener('click',syncSongEdits)
+document.addEventListener('input',syncSongEdits)
+document.addEventListener('change',syncSongEdits)
+// Track levels belong to a song. Keep unplayed edits out of play history.
+function savePendingMix(){
+ if(playedRecord===null)savePreference('pendingMix',snapshot())
+}
+document.addEventListener('input',event=>{
+ if(event.target.matches('#stripList input,#drive,#rain,#level,#depth'))savePendingMix()
+})
+$('#resetMix').addEventListener('click',savePendingMix)
 // Help stays out of song data. Values are read when the control is inspected.
 const helpText={
- explain:'Tap a control to see what it does without changing your song. Choose Done to return to editing.',
+ themeToggle:'Switch between light and dark themes.',
+ headphones:'Use stereo headphones to hear the left and right tones separately.',
  style:'Choose how the two rhythms look. The sound stays the same.',
  expand:'Give the animation the whole screen. Press Escape to return.',
+ wideShuffle:'Generate and play a new song in expanded view.',
+ openRecent:'Replay one of the last ten songs with its latest settings.',
+ closeRecent:'Return to the player.',
+ endMode:'Choose what happens at the end. Cycle through Once, Repeat and New song.',
  bookmark:'Save the current settings and mix in this browser. Use Export for a portable copy.',
  openLibrary:'Open saved songs or import and export settings files.',
- saveSong:'Save this version as a bookmark. Other saved versions stay intact.',
+ saveSong:'Save this mix and its current playback position. Saving the same mix updates its timestamp.',
  exportSong:'Download the current song settings and mixer levels as a small JSON file. Audio is not included.',
  importSong:'Load a Cadence settings file. Bookmark it separately to keep it in this browser.',
  closeLibrary:'Return to the player.',
@@ -2604,7 +3220,7 @@ const sounds=[
  'Bowed strings with a gradual attack.','An airy, sustained flute tone.'
 ]
 const helpValues={
- style:['Pulses travel around rings and meet at the top.','Two flowing ribbons brighten with the rhythm.','Petals mark the pulse positions. Matching pulses connect at the top.','Swinging spheres pass through the center on each pulse.','Seeds spiral toward rings that mark the two rhythms.'],
+ style:['Pulses travel around rings and meet at the top.','The rings orbit in opposite directions. Each dot lights up on its ribbon’s beat.','Petals mark the pulse positions. Matching pulses connect at the top.','Swinging spheres pass through the center on each pulse.','Seeds spiral toward rings that mark the two rhythms.'],
  backing:['No chord accompaniment.','Long, blended chord tones.','Broken piano chords and low piano notes.'],
  source:['Choose each melody instrument separately.','Choose a pair of instruments with the Ensemble control.'],
  grooveStyle:['A punchy beat with a short bass sound.','A four-on-the-floor kick with slightly delayed offbeat notes.'],
@@ -2633,7 +3249,7 @@ const trackHelp={
  beats:'Both binaural tones together.',iso:'The pulsing tone in both ears.',pulse:'Strength of the volume dips in the music.'
 }
 
-const explain=$('#explain'),tip=$('#controlTip')
+const tip=$('#controlTip')
 function optionHelp(el,i){
  if(el.id==='goal'){
   if(!i)return 'Choose a listening goal or adjust both frequencies manually.'
@@ -2665,8 +3281,10 @@ function helpFor(el){
   text={Simple:'Show the essentials without changing your song.',Advanced:'Reveal Custom, Composition, Sound, Rhythm and Mixer.',Composition:'Edit the notes, instruments and arrangement.',Sound:'Set the kit, rain and listening tones.',Rhythm:'Set speed, pulse ratios and how they change.',Mixer:'Balance each active part without restarting playback.'}[label]
  }else if(el.closest('.field')&&el.tagName==='BUTTON'){
   text='Keep this choice when generating new songs. You can still edit the value directly.'
+ }else if(el.closest('#recentList')){
+  text='Replay this song from the beginning with its latest settings.'
  }else if(el.closest('.savedSong')){
-  text=el===el.parentElement.firstChild?'Load the saved settings from the beginning.':el===el.parentElement.lastChild?'Remove this bookmark from the browser.':'Download this bookmarked version as a settings file.'
+  text=el.classList.contains('preview')?'Play or pause this song while keeping Bookmarks open.':el===el.parentElement.firstChild?'Load the song at its saved position.':el===el.parentElement.lastChild?'Remove this bookmark from the browser.':'Download this bookmarked version as a settings file.'
  }else if(id.startsWith('trim-')){
   text=trackHelp[id.slice(5)]+' 100% keeps its original level, 0% mutes it and 150% boosts it by half.'
  }
@@ -2679,7 +3297,6 @@ function helpFor(el){
  if(id==='recipe')label='Preset'
  if(id==='meta')label='Now playing'
  if(el.getAttribute('aria-label')==='How it works')text='Open the guide to controls, playback and bookmarks.'
- if(id==='endExplain')text='Return to editing the song.'
  if(label==='Close')text='Close the guide and return to the player.'
  if(id==='bookmark'&&el.classList.contains('saved'))text='This version is saved. Open the bookmark list.'
  if(el.tagName==='SELECT'){
@@ -2698,7 +3315,7 @@ function helpFor(el){
  if(id==='seedInput')label='Song seed'
  return {label,value,text:text||label}
 }
-let inspecting=false,anchor=null,tipTimer
+let anchor=null,tipTimer
 function tipTarget(node){
  if(!(node instanceof Element))return null
  const direct=node.closest('button,select,input,#meta')
@@ -2717,95 +3334,55 @@ function hideTip(){
  anchor=null
  tip.hidden=true
 }
-function showTip(el,full=false){
+function showTip(el){
  hideTip()
  if(!el.isConnected||!el.getClientRects().length)return
  const {label,value,text}=helpFor(el)
  const heading=document.createElement('strong')
  heading.textContent=label+(value?' · '+value:'')
  tip.replaceChildren(heading,document.createTextNode(text))
- if(full&&el.tagName==='SELECT'&&el.options.length<=12){
-  for(const [i,opt] of [...el.options].entries()){
-   const detail=optionHelp(el,i)
-   if(!detail||opt.hidden||opt.disabled||opt.selected)continue
-   const line=document.createElement('div'),name=document.createElement('b')
-   name.textContent=opt.textContent+' \u2014 '
-   line.append(name,detail)
-   tip.append(line)
-  }
- }
  anchor=el
  el.setAttribute('aria-describedby',[(el.getAttribute('aria-describedby')||''),tip.id].join(' ').trim())
  const host=el.closest('dialog')||document.body
  if(tip.parentElement!==host)host.append(tip)
  tip.hidden=false
- tip.classList.toggle('full',full)
  tip.scrollTop=0
  const r=el.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight
- const minY=inspecting?55:10
+ const minY=10
  tip.style.left=Math.max(10,Math.min(innerWidth-w-16,r.left+(r.width-w)/2))+'px'
  const below=r.bottom+9
  const y=below+h<=innerHeight-10?below:r.top-h-9
  tip.style.top=Math.max(minY,Math.min(y,innerHeight-h-10))+'px'
 }
-function setExplain(active){
- inspecting=active
- hideTip()
- explain.setAttribute('aria-pressed',active)
- $('#explainBar').hidden=!active
- document.body.classList.toggle('explaining',active)
-}
-explain.onclick=()=>setExplain(!inspecting)
-$('#endExplain').onclick=()=>setExplain(false)
+$('#headphones').onclick=e=>showTip(e.currentTarget)
 document.addEventListener('pointerover',e=>{
- if(inspecting||e.pointerType==='touch'||e.buttons)return
+ if(e.pointerType==='touch'||e.buttons)return
  const el=tipTarget(e.target)
  if(!el||el===tipTarget(e.relatedTarget))return
  hideTip()
  tipTimer=setTimeout(()=>showTip(el),480)
 })
 document.addEventListener('pointerout',e=>{
- if(!inspecting&&tipTarget(e.target)!==tipTarget(e.relatedTarget))hideTip()
+ if(tipTarget(e.target)!==tipTarget(e.relatedTarget))hideTip()
 })
 document.addEventListener('focusin',e=>{
  const el=tipTarget(e.target)
- if(el&&(inspecting||el.matches(':focus-visible')))showTip(el,inspecting)
+ if(el&&el.matches(':focus-visible'))showTip(el)
 })
-document.addEventListener('focusout',()=>{if(!inspecting)hideTip()})
+document.addEventListener('focusout',hideTip)
 document.addEventListener('input',e=>{
- if(!inspecting&&e.target.type==='range'&&e.target.matches(':focus-visible'))showTip(e.target)
+ if(e.target.type==='range'&&e.target.matches(':focus-visible'))showTip(e.target)
 })
 document.addEventListener('change',e=>{
- if(!inspecting&&e.isTrusted&&e.target.tagName==='SELECT')showTip(e.target)
+ if(e.isTrusted&&e.target.tagName==='SELECT')showTip(e.target)
 })
-function inspectEvent(e){
- const el=tipTarget(e.target)
- if(!inspecting){
-  if(e.type==='pointerdown')hideTip()
-  return
- }
- if(!el||el.closest('.tabs,.views')){
-  if(e.type==='pointerdown'&&!tip.contains(e.target))hideTip()
-  return
- }
- if(el===explain||el.id==='endExplain')return
- e.preventDefault()
- e.stopImmediatePropagation()
- if(e.type==='click'&&el.type==='checkbox'){
-  // A native checkbox briefly reports the proposed state until click is canceled.
-  setTimeout(()=>{if(inspecting)showTip(el,true)},0)
- }else if(e.type==='click'||e.type==='pointerdown')showTip(el,true)
-}
-for(const type of ['pointerdown','mousedown','click'])document.addEventListener(type,inspectEvent,true)
+document.addEventListener('pointerdown',hideTip,true)
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&(inspecting||!tip.hidden)){
-  e.preventDefault();e.stopImmediatePropagation();setExplain(false)
- }else if(inspecting&&e.key!=='Tab'&&tipTarget(e.target))inspectEvent(e)
+ if(e.key==='Escape'&&!tip.hidden){
+  e.preventDefault();e.stopImmediatePropagation();hideTip()
+ }
 },true)
-window.addEventListener('resize',()=>{
- if(inspecting&&anchor)showTip(anchor,true)
- else hideTip()
-})
+window.addEventListener('resize',hideTip)
 window.addEventListener('scroll',hideTip)
 
 

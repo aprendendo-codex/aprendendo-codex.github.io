@@ -43,6 +43,7 @@ main{display:grid;grid-template-columns:1.24fr 1fr;align-items:center;gap:6%;fle
 .art{text-align:center;min-width:0}
 .visual{width:min(100%,54vh,530px);aspect-ratio:1;margin:auto;position:relative;display:grid;place-items:center;container-type:inline-size}
 canvas{position:absolute;inset:0;width:100%;height:100%}
+#cycleBody{position:relative;width:max(36px,12%);aspect-ratio:1;border-radius:50%}
 h1{font:normal clamp(36px,3.6vw,54px) Georgia,serif;letter-spacing:-1.8px;margin:0}
 .name{justify-content:center;gap:16px;margin-top:14px}
 .circle{border:1px solid var(--edge);border-radius:50%;width:38px;height:38px}
@@ -404,8 +405,9 @@ html{scroll-padding-top:100px}
 <button class="circle" id="expand" aria-label="Expand visualizer"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
 </div>
 </div>
-<div class="visual" aria-hidden="true">
-<canvas id="sky" width="1000" height="1000"></canvas>
+<div class="visual">
+<canvas id="sky" width="1000" height="1000" aria-hidden="true"></canvas>
+<button id="cycleBody" aria-label="Change celestial body"></button>
 </div>
 <div class="name group"><h1 id="songName" aria-live="polite">Amber Drift</h1><button id="bookmark" class="circle" aria-label="Bookmark song"><i data-icon="bookmark"></i></button></div>
 <p class="meta" id="meta"></p>
@@ -529,7 +531,7 @@ html{scroll-padding-top:100px}
 <p><b>Each style</b> offers three presets. Pick one to keep its sound, or use Auto to let New song choose. Creative expands the choices within the preset while keeping its tempo range. Follow preset uses the rhythm and tempo changes written for that preset. Steady holds both fixed. Choose Gentle or Flowing to override that.</p>
 <p>Under Composition, Melody layers controls how many lines play on the visual grid. Backing only leaves the grid moving through rests. Steady keeps the motif and drum pattern consistent as sections change volume.</p>
 <p><b>Custom</b> in Advanced keeps the current song and position. Use the Drums, Bass and Pluck switches above the tabs. Choosing a kit or pattern also enables that part. Set Beat timing in Composition to Continuous to play through breaks. Binaural beats are separate under Sound. New song keeps the custom setup and changes the seed. Choose a music style to leave Custom. Bookmark your mix to keep it.</p>
-<p><b>Ambient</b> sets the music and rain levels on each new song. Rain study and Night rain use binaural goals for stereo headphones. Soft pulse uses an isochronic tone and gently pulses the music. Adjust the mix in Advanced under Sound. Locked tone settings take priority. Master volume stays where you set it.</p>
+<p><b>Ambient</b> sets the music and rain levels on each new song. All three presets use binaural beats for stereo headphones. Soft pulse uses an isochronic tone and gently pulses the music. Adjust the mix in Advanced under Sound. Locked tone settings take priority. Master volume stays where you set it.</p>
 <p><b>Hypnotic</b> pairs two instruments on different grids. Fibonacci drift climbs and descends the Fibonacci ratios. Tidal bells changes tempo gradually. Phase weave shifts accents across longer cycles. Lock tempo or ratio under Rhythm to hold one steady.</p>
 <p><b>Classical</b> uses recordings of upright piano, violin section, flute and harp from Versilian Studios’ <a href="https://github.com/sgossner/VSCO-2-CE" target="_blank" rel="noopener">VSCO 2 Community Edition</a> (CC0). In Advanced, choose an ensemble under Composition. The two polyrhythm patterns carry the melodies. Turn Polyrhythm off to hear the piano accompaniment alone.</p>
 <p><b>Bookmarks</b> saves songs and playback positions in this browser. Use the bookmark beside the title to save. In Bookmarks, select a title to load the saved position or use Play to listen with the list open. Save current updates the timestamp for an existing mix. Exported files contain only Cadence settings. Export favorites before clearing browser data.</p>
@@ -782,15 +784,15 @@ const recipes=[
   choices:{chords:[3,2],arrangement:[0],voice:[2],melody:[3,5]}},
  {mode:AMBIENT,name:'Rain study',bpm:[62,72],grid:[0,1],lines:1,slow:true,
   description:'Quiet piano phrases over steady rain and sustained chords.',
-  mix:{rain:28,goal:'Study',backing:.75,stereo:.027},
+  mix:{rain:15,goal:'Study',backing:.75,stereo:.027},
   choices:{chords:[0,3],arrangement:[0,1],voice:[7],melody:[0,4]}},
  {mode:AMBIENT,name:'Soft pulse',bpm:[56,64],grid:[0,1],lines:0,slow:true,
-  description:'Long chords and light rain with a softly pulsing tone.',
-  mix:{rain:12,iso:[6,160,12,4],backing:.86},
+  description:'Long chords with a softly pulsing tone.',
+  mix:{rain:0,goal:'Meditation',iso:[6,160,12,4],backing:.86},
   choices:{chords:[3,2],arrangement:[3,1]}},
  {mode:AMBIENT,name:'Night rain',bpm:[48,56],grid:[0,4],lines:1,drift:.025,slow:true,
   description:'A slow harp motif leaves room for the rain between phrases.',
-  mix:{rain:46,goal:'Wind down',backing:.6,stereo:.021},
+  mix:{rain:10,goal:'Wind down',backing:.6,stereo:.021},
   choices:{chords:[3,0],arrangement:[3],voice:[5],melody:[0,2]}}
 ]
 const recipe=$('#recipe'),texture=$('#texture')
@@ -1258,7 +1260,7 @@ const stars=Array.from({length:500},(_,i)=>{
  return {x:r*Math.cos(a),y:r*Math.sin(a),size:.64+1.1*Math.sqrt(power),color,
   light:(.65+.35*r/475)*(.21+.51*power),phase:a,rate:power>.8?tau/(9+j%11):0}
 })
-const starTurnSeconds=1800
+const starTurnSeconds=600
 function drawStars(c,clock){
  const t=reduced.matches?0:clock
  c.save()
@@ -1471,6 +1473,12 @@ function bloomPetal(r,count,dir){
  path.closePath()
  return path
 }
+// In local coordinates the bead sits at (r,0), with the trail behind it.
+function drawOrbitTrail(c,r,trail,color,width){
+ const fade=c.createLinearGradient(r*Math.cos(trail),-r*Math.sin(trail),r,0)
+ fade.addColorStop(0,color+'00');fade.addColorStop(1,color)
+ arc(c,r,-trail,0,fade,width,trail<0)
+}
 // The shared hand crosses both rows at once on the downbeat.
 function drawBloom(c,phase,clock){
  const hand=tau*phase
@@ -1513,15 +1521,16 @@ function drawBloom(c,phase,clock){
  }
  c.save();c.rotate(hand)
  c.fillStyle='#ffffff93';c.fillRect(-1.5,-437,3,392)
+ c.rotate(-Math.PI/2)
  for(const {i,step,color} of tracks){
   if(step)continue
   const r=i?226:397
-  arc(c,r,-Math.PI/2-.19,-Math.PI/2,color,4)
-  bead(c,0,-r,10,color)
+  drawOrbitTrail(c,r,.48,color,4)
+  bead(c,r,0,10,color)
  }
  c.restore()
  disc(c,0,0,45,'#102331')
- drawCelestialBody(c,seed%3,clock,.73)
+ drawCelestialBody(c,clock,.73)
  arc(c,45,0,tau,match>.1?'#fff':'#bddada',2+match*5)
 }
 // Opposing banks of pendulums fan out from the hub. Each bob crosses
@@ -1560,7 +1569,7 @@ function drawPendulums(c,phase,clock){
   c.restore()
  }
  disc(c,0,0,78,'#0d2331')
- drawCelestialBody(c,seed%3,clock,.76)
+ drawCelestialBody(c,clock,.76)
  for(const {offset,i,color,count,size} of tracks){
   if(size<.01)continue
   const a=tau*offset+phase*tau*(i?-1:1)
@@ -1612,15 +1621,46 @@ function musicGlow(){
  auraLevel+=(target-auraLevel)*(1-Math.exp(-dt/(target>auraLevel?.06:.32)))
  return auraLevel
 }
-function drawCelestialBody(c,kind,clock,scale=1,light=musicGlow()){
+let bodySeed,bodyKind,bodySwap=null
+$('#cycleBody').onclick=()=>{
+ if(bodySwap)bodySwap.pending++
+ else bodySwap={start:performance.now(),pending:1}
+ if(!playing&&!manual){
+  cancelAnimationFrame(frame)
+  animate()
+ }
+}
+function drawCelestialBody(c,clock,scale=1,light=musicGlow()){
+ if(bodySeed!==seed){
+  bodySeed=seed
+  bodyKind=seed%3
+  bodySwap=null
+ }
+ let kind=bodyKind
+ if(bodySwap){
+  // Wall time keeps the swap moving while the music is paused.
+  const duration=280,now=performance.now()
+  const progress=reduced.matches?1:Math.min(1,(now-bodySwap.start)/duration)
+  if(progress>=.5)kind=(bodyKind+1)%3
+  scale*=Math.abs(Math.cos(Math.PI*progress))
+  if(progress===1){
+   bodyKind=kind
+   if(--bodySwap.pending)bodySwap.start=now
+   else bodySwap=null
+  }
+ }
  const t=reduced.matches?0:clock
  c.save()
  c.scale(scale,scale)
  const tint=['#78edff','#ffce60','#ff8656'][kind]
- const aura=c.createRadialGradient(0,0,16,0,0,64)
+ const pulse=.5+.5*Math.sin(t*tau/5)
+ const energy=.55*pulse+.45*light
+ const breathe=view==='Sunflower'&&kind!==1
+ const radius=breathe?54+46*energy:64
+ const aura=c.createRadialGradient(0,0,16,0,0,radius)
  aura.addColorStop(0,tint);aura.addColorStop(1,tint+'00')
- c.globalAlpha=.09+.38*light
- disc(c,0,0,64,aura)
+ c.globalAlpha=kind===1?.22:breathe?.12+.74*energy:.09+.38*light
+ disc(c,0,0,radius,aura)
  c.globalAlpha=1
  function halo(radius,color){
   const glow=c.createRadialGradient(0,0,12,0,0,radius)
@@ -1632,7 +1672,8 @@ function drawCelestialBody(c,kind,clock,scale=1,light=musicGlow()){
   c.strokeStyle=color;c.lineWidth=width;c.stroke()
  }
  if(kind===0){
-  c.rotate(-.39)
+  // Tilt the rings and the planet together around their shared center.
+  c.rotate(-.39+.12*Math.sin(t*tau/18))
   function rings(start){
    belt(41,11,start,'#b2e3ff90',6)
    belt(46,13,start,'#e1faff',2)
@@ -1661,15 +1702,16 @@ function drawCelestialBody(c,kind,clock,scale=1,light=musicGlow()){
   c.restore()
   rings(0)
  }else if(kind===1){
-  const pulse=Math.sin(t*tau/9),breath=1+.035*pulse
-  c.scale(breath,breath)
   c.save()
-  c.globalAlpha=.88+.12*pulse
-  halo(52+2*pulse,'#ff8532')
+  c.globalAlpha=.88
+  halo(52,'#ff8532')
   c.restore()
+  c.rotate(t*tau/72)
+  const extent=.7+.85*energy
   for(let j=0;j<24;j++){
    c.rotate(tau/24)
-   c.beginPath();c.moveTo(-4,19);c.lineTo(0,j%6===0?50:j%3===0?37:25+j*7%8)
+   const tip=j%6===0?50:j%3===0?37:25+j*7%8
+   c.beginPath();c.moveTo(-4,19);c.lineTo(0,23+(tip-23)*extent)
    c.lineTo(4,19);c.fillStyle=j%3?'#ffa54699':'#ffdf8deb';c.fill()
   }
   const sun=c.createRadialGradient(-4,-5,3,0,0,23)
@@ -1702,9 +1744,9 @@ function drawCelestialBody(c,kind,clock,scale=1,light=musicGlow()){
  }
  c.restore()
 }
-function drawSunflowerComet(c,track,u){
+function drawSunflowerComet(c,track,u,pass){
  const {size,color}=track
- const r=6.5*(size+u)
+ const r=5.5*(size+u)
  const [x,y]=spiralPoint(track,u)
  // Keep the tail proportional to the head on both spirals.
  const [ax,ay]=spiralPoint(track,u+.01)
@@ -1719,15 +1761,15 @@ function drawSunflowerComet(c,track,u){
   const angle=Math.atan2(fy-by,fx-bx)
   return {px,py,angle,nx:-Math.sin(angle),ny:Math.cos(angle)}
  })
- function layer(radius,length,fill,start=0,offset=0){
-  const {px,py,angle,nx,ny}=frames[start]
+ function layer(radius,length,fill){
+  const {px,py,angle}=frames[0]
   c.beginPath()
-  c.arc(px+nx*offset,py+ny*offset,radius,angle-Math.PI/2,angle+Math.PI/2)
+  c.arc(px,py,radius,angle-Math.PI/2,angle+Math.PI/2)
   for(let j=1;j<2*length;j++){
    const k=Math.min(j,2*length-j),t=k/length
-   const p=frames[start+k]
+   const p=frames[k]
    const width=radius*(1-t*t*(2-t))
-   const d=offset+(j<=length?width:-width)
+   const d=j<=length?width:-width
    c.lineTo(p.px+p.nx*d,p.py+p.ny*d)
   }
   c.closePath();c.fillStyle=fill;c.fill()
@@ -1735,16 +1777,36 @@ function drawSunflowerComet(c,track,u){
  const rim=`rgb(${color.slice(1).match(/../g).map(hex=>Math.round(parseInt(hex,16)*.62))})`
  layer(r,15,rim)
  layer(.77*r,12,color)
- layer(.49*r,8,'#eefaff')
- const streak=.11*r*span/fullSpan
- if(streak>0){
-  layer(streak,7,color,4,1.13*r)
-  layer(streak,7,rim,6,-1.1*r)
+ const core='#eefaff'
+ layer(.49*r,8,core)
+ // Stable per flight, including after seeking.
+ const flight=seed*17+pass*78.233+track.step*12.9898+track.i*41
+ function sample(k){
+  const value=Math.sin(flight+k*31.73)*43758.5453
+  return value-Math.floor(value)
  }
+ const count=1+Math.floor(3*sample(0))
+ const progress=u/size
+ c.save()
+ for(let j=0;j<count;j++){
+  const release=(j+1)/(count+1)
+  const age=(progress-release)/.25
+  if(age<0||age>=1)continue
+  // Sample the inner half of the bright core, then drift out as the head pulls away.
+  const k=1+Math.floor(4*sample(2*j+1))
+  const t=k/8,lateral=2*sample(2*j+2)-1
+  const pos=Math.max(0,u-span*k/16-size*.125*age*age)
+  const [px,py]=spiralPoint(track,pos),[fx,fy]=spiralPoint(track,pos+.001)
+  const angle=Math.atan2(fy-py,fx-px)
+  const side=lateral*r*(.24*(1-t*t*(2-t))+1.2*age)
+  c.globalAlpha=1-age*age*(3-2*age)
+  disc(c,px-side*Math.sin(angle),py+side*Math.cos(angle),size*(2.8-.35*j),core)
+ }
+ c.restore()
 }
 function drawSunflower(c,phase,clock){
  // Animate separately from the cached spiral guides.
- drawCelestialBody(c,seed%3,clock)
+ drawCelestialBody(c,clock)
  const match=current.every(Boolean)&&Math.abs(current[0].at-current[1].at)<.01
  if(match){
   const glow=noteGlow(0,0,clock)
@@ -1760,7 +1822,7 @@ function drawSunflower(c,phase,clock){
   if(size<.01)continue
   const u=((phase+1-offset)%1)*size
   const hit=noteGlow(i,step,clock)
-  if(!reduced.matches&&on('#rhythm'))drawSunflowerComet(c,track,u)
+  if(!reduced.matches&&on('#rhythm'))drawSunflowerComet(c,track,u,Math.floor(phase-offset))
   if(hit>.025){
    const [x,y]=spiralPoint(track,1)
    c.globalAlpha=hit
@@ -1805,10 +1867,7 @@ function drawSky(clock){
    c.globalAlpha=1
   }
   c.save();c.rotate(angle)
-  const trail=dir*1.9*size
-  const fade=c.createLinearGradient(r*Math.cos(trail),-r*Math.sin(trail),r,0)
-  fade.addColorStop(0,color+'00');fade.addColorStop(1,color)
-  arc(c,r,-trail,0,fade,5*size,dir<0)
+  drawOrbitTrail(c,r,dir*1.9*size,color,5*size)
   c.translate(r,0)
   const radius=Math.min(16,108/trackCount)*size+hit*5
   const halo=c.createRadialGradient(0,0,0,0,0,radius*3.5)
@@ -1826,7 +1885,7 @@ function drawSky(clock){
  }
  // Let the ring carry the beat independently of the object's slow motion.
  arc(c,45,0,tau,'rgba(188,247,255,'+(.38+.45*glow)+')',2+glow*2)
- drawCelestialBody(c,seed%3,clock,.75)
+ drawCelestialBody(c,clock,.75)
 }
 function describe(b,label){b.setAttribute('aria-label',label)}
 $('#style').onchange=function(){
@@ -1917,7 +1976,7 @@ function drawRibbons(c,clock){
   }
  }
  c.restore()
- drawCelestialBody(c,seed%3,clock,1.15,level)
+ drawCelestialBody(c,clock,1.15,level)
  if(!on('#rhythm'))return
  // Opposite orbits at roughly equal linear speeds, independent of tempo.
  const radii=[137,92]
@@ -1946,7 +2005,7 @@ function animate(){
   }
  })
  drawSky(clock)
- if(playing||manual)frame=requestAnimationFrame(animate)
+ if(playing||manual||bodySwap)frame=requestAnimationFrame(animate)
 }
 function resetVisual(){
  cancelAnimationFrame(frame)
@@ -3226,6 +3285,7 @@ const helpText={
  headphones:'Use stereo headphones to hear the left and right tones separately.',
  style:'Choose how the two rhythms look. The sound stays the same.',
  expand:'Give the animation the whole screen. Press Escape to return.',
+ cycleBody:'Switch between the ringed planet, star and black hole.',
  wideShuffle:'Generate and play a new song in expanded view.',
  openRecent:'Replay one of the last ten songs with its latest settings.',
  closeRecent:'Return to the player.',

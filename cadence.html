@@ -126,11 +126,21 @@ main{display:block;max-width:500px;padding:6px 0 26px}.visual{width:min(72vw,320
 .art{position:relative}
 .artTools{position:absolute;inset:0 0 auto;z-index:3;display:flex;justify-content:space-between;pointer-events:none}
 .artTools>*{pointer-events:auto}
-.artTools .group{gap:8px}
+.artTools .group{gap:8px;margin-left:auto}
 body:not(.wide) #wideShuffle{display:none}
 body:not(.wide) .artTools .circle{background:var(--paper)}
-#style{appearance:auto;border:1px solid var(--line);border-radius:18px;padding:6px 8px;background:var(--paper);font-size:13px;align-self:start}
-.wide #style{background:#102838;color:white;border-color:#ffffff40}
+#style,#visualQuality{appearance:auto;border:1px solid var(--line);border-radius:18px;padding:6px 8px;background:var(--paper);font-size:13px;align-self:start}
+.wide #style,.wide #visualQuality{background:#102838;color:white;border-color:#ffffff40}
+.quality{display:inline-flex;align-items:center;gap:8px;font-size:13px;margin-top:12px}
+.wide .quality{position:absolute;bottom:12px;left:12px;color:white;margin:0}
+.art[data-visuals=minimal] .visual{width:min(60%,32vh,300px)}
+#record{width:100%;height:100%;stroke:none}
+.art:not([data-visuals=full]) :is(#style,#expand,#cycleBody,#sky){display:none}
+.art:not([data-visuals=minimal]) #record,.art[data-visuals=off] .visual{display:none}
+.art[data-visuals=off]{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px}
+.art[data-visuals=off] .artTools{position:static;order:1;margin:0}
+.art[data-visuals=off] :is(.name,.meta){width:100%;margin:0}
+.art[data-visuals=off] .quality{margin:0}
 .visual{border-radius:50%;background:#030711;box-shadow:0 12px 36px #142d291a}
 body.wide{background:#030711;color:#fff}
 .wide .card,.wide .name,.wide .meta{display:none}
@@ -265,11 +275,12 @@ body.wide{background:#030711;color:#fff}
 }
 @media(max-width:740px){
  body:not(.wide) .visual{width:min(62vw,26svh,280px)}
+ .art[data-visuals=minimal] .visual{width:min(48vw,20svh,190px)}
  .art{margin-bottom:17px}.cardTop{margin-bottom:12px}#shuffle{margin-top:12px;height:45px}
 }
 #songActions{margin-top:13px;gap:8px;flex-wrap:wrap}
 #songActions label{margin:0;gap:5px}
-#openLibrary{color:var(--green);font-size:13px;font-weight:600;padding:5px 0;gap:5px}
+#openLibrary{margin-left:auto;color:var(--green);font-size:13px;font-weight:600;padding:5px 0;gap:5px}
 #openLibrary svg,#library button svg{width:17px;height:17px}
 #bookmark{color:var(--green);flex:none}
 #bookmark.saved svg{fill:currentColor}
@@ -399,7 +410,7 @@ html{scroll-padding-top:100px}
 <main>
 <div class="art">
 <div class="artTools">
-<select id="style" aria-label="Visualization"><option>Orbits</option><option>Ribbons</option><option>Bloom</option><option>Pendulums</option><option>Sunflower</option></select>
+<select id="style" aria-label="Visualization"><option>Orbits</option><option>Ribbons</option><option>Bloom</option><option>Pendulums</option><option>Sunflower</option><option>Harmonograph</option><option>Galaxy</option><option>Aurora</option></select>
 <div class="group">
 <button class="circle" id="wideShuffle" aria-label="New song"><i data-icon="shuffle"></i></button>
 <button class="circle" id="openRecent" aria-label="Play history" aria-haspopup="dialog"><i data-icon="history"></i></button>
@@ -407,11 +418,30 @@ html{scroll-padding-top:100px}
 </div>
 </div>
 <div class="visual">
-<canvas id="sky" width="1000" height="1000" aria-hidden="true"></canvas>
+<canvas id="sky" width="0" height="0" aria-hidden="true"></canvas>
+<svg id="record" viewBox="0 0 200 200" aria-hidden="true">
+<g stroke="#24384a">
+<circle cx="100" cy="100" r="93"/><circle cx="100" cy="100" r="83"/>
+<circle cx="100" cy="100" r="73"/><circle cx="100" cy="100" r="63"/>
+<circle cx="100" cy="100" r="53"/><circle cx="100" cy="100" r="43"/>
+</g>
+<g stroke="var(--lead)" fill="var(--lead)">
+<path d="M17 100A83 83 0 0 1 100 17" fill="none"/><circle cx="100" cy="17" r="3"/>
+<path d="M79 97v6m7-12v18m7-26v34m7-30v26" stroke-width="3"/>
+</g>
+<g stroke="var(--reply)" fill="var(--reply)">
+<path d="M163 100a63 63 0 0 1-63 63" fill="none"/><circle cx="100" cy="163" r="3"/>
+<path d="M107 91v18m7-15v12m7-9v6" stroke-width="3"/>
+</g>
+</svg>
 <button id="cycleBody" aria-label="Change celestial body"></button>
 </div>
 <div class="name group"><h1 id="songName" aria-live="polite">Amber Drift</h1><button id="bookmark" class="circle" aria-label="Bookmark song"><i data-icon="bookmark"></i></button></div>
 <p class="meta" id="meta"></p>
+<label class="quality">Visuals<select id="visualQuality">
+<option value="auto">Auto</option><option value="full">Full</option>
+<option value="minimal">Minimal</option><option value="off">Off</option>
+</select></label>
 </div>
 <div class="card">
 <div class="basic">
@@ -542,9 +572,11 @@ html{scroll-padding-top:100px}
 <p>Outside Ambient, isochronic tones also start off. Each style remembers your choices while the page is open. Recommended uses the style’s default values. Moving toward Creative varies all four controls on the next song, unless locked or switched off.</p>
 <p><b>Evolving song</b> in Advanced → Composition develops a theme in sections, with changing accompaniment, drum fills and a soft ending. The current section appears below the visualizer. Turn this off for the original repeating patterns. Rhythm changes work independently.</p>
 <p><b>Rhythm changes</b> in Advanced → Rhythm lets the music evolve. Gentle changes the ratio every 16 bars and eases the tempo by up to 6%. Flowing uses 8 bars and up to 12%. Steady or switching Polyrhythm off keeps the tempo fixed. Lock tempo or Lock ratio holds that setting during playback and across new songs. The readout below the visualizer shows what’s playing.</p>
-<p><b>Fibonacci</b> in Advanced → Rhythm pairs consecutive numbers. Every eight bars the rhythms move up or down the sequence 3:2, 5:3, 8:5, 13:8 at a steady tempo. Lock ratio to linger on one pair. Sunflower traces golden spirals, with one seed per note. A seed reaches its ring on each pulse, even during a rest. A line joins the two top rings when both rhythms land together.</p>
+<p><b>Fibonacci</b> in Advanced → Rhythm pairs consecutive numbers. Every eight bars the rhythms move up or down the sequence 3:2, 5:3, 8:5, 13:8 at a steady tempo. Lock ratio to linger on one pair. Sunflower traces golden spirals, with one seed per note. A seed reaches its ring on each pulse, even during a rest. A line joins the two rotating start rings when both rhythms land together.</p>
 <p><b>Polyrhythm</b> layers two repeating patterns. At 3 : 2, three notes play against two in the same time. Choose a view above the animation. Orbits marks each note at the top, Bloom lights each petal as the hand passes its tip and joins simultaneous notes at the top, and Pendulums sweeps through the center line on each beat. Ribbons pulses with both layers.</p>
+<p><b>Harmonograph</b> traces the two rhythms together. Each beat gently stretches the petals of its color. The two arcs at the center mark the lead on the left and the reply on the right. The pen takes more bars to travel a longer pattern. <b>Galaxy</b> gives each pulse a spiral tail. At 3:2, three tails follow the lead and two follow the reply. Each rhythm gently brightens its own color. <b>Aurora</b> lights up two curtains above a mountain lake. Click the center of any view to change the celestial body.</p>
 <p>Choose a visualization above the artwork. Shuffle visuals picks a different view with each New song. Expand the visualizer to hide the settings. Press Escape to return.</p>
+<p><b>Visuals</b> remembers your choice in this browser. Auto uses static artwork on less capable devices, when motion is reduced, or if animation slows down. Full keeps the selected effect. Minimal shows a still record. Off hides the artwork. You can switch during playback without changing the sound.</p>
 <p><b>Energy</b> adds electronic drums and bass. <b>Tech House</b> pairs a delayed hook with drums and bass. Electronic beat controls all three. Set it above zero to hear the groove.</p></dialog>
 <dialog id="library" aria-labelledby="libraryTitle">
 <div class="row"><h2 id="libraryTitle">Bookmarks</h2><button class="circle" id="closeLibrary" aria-label="Close bookmarks"><i data-icon="close"></i></button></div>
@@ -1226,7 +1258,7 @@ function showBar(bar){
  $('#liveRatio').textContent=on('#rhythm')?ratios[bar.id].join(':'):''
  if(visualRatio!==bar.id){
   visualRatio=bar.id
-  buildSky()
+  if(visualsActive())buildSky()
   current.fill(null)
  }
 }
@@ -1246,13 +1278,16 @@ motion.onchange=()=>{
  }else if(ratio===12)ratio=previousRatio===12?0:previousRatio
  update();rebuild()
 }
-const sky=$('#sky'), space=sky.getContext('2d')
+const sky=$('#sky'),recordArt=$('#record'),visualQuality=$('#visualQuality')
 const backdrop=document.createElement('canvas')
-const bg=backdrop.getContext('2d')
+let space,bg,visualMode='off',slowDevice=false
+const visualsActive=()=>visualMode==='full'&&!document.hidden
+const palettes=[['#55ead9','#ffb562'],['#84bfff','#ffd782'],['#c5a5ff','#63f4c8'],['#b49aff','#ff796e'],['#5bdcff','#cafa68'],['#ffafd5','#ffda8a'],['#aca4ff','#4cf2cb'],['#77dfff','#ffd391']]
 let tracks=[],settled=[],palette,view='Orbits'
 const guides=document.createElement('canvas')
+const innerGuides=document.createElement('canvas')
 // Keep the original spiral fixed across view changes and resizes.
-const stars=Array.from({length:500},(_,i)=>{
+const makeStars=()=>Array.from({length:500},(_,i)=>{
  const j=i+1,a=j*2.39996,r=475*Math.sqrt((j*137%503)/503)
  // Mostly faint pinpoints, with a few brighter, slightly tinted stars.
  const sample=Math.sin(j*78.233)*43758.5453
@@ -1263,6 +1298,7 @@ const stars=Array.from({length:500},(_,i)=>{
 })
 const starTurnSeconds=600
 function drawStars(c,clock){
+ stars??=makeStars()
  const t=reduced.matches?0:clock
  c.save()
  c.rotate(t*tau/starTurnSeconds)
@@ -1360,8 +1396,8 @@ function visualTracks(clock){
  }
  return settled
 }
-function drawGuides(c){
- if(view==='Sunflower')return buildSunflower(c)
+function drawGuides(c,ring=0){
+ if(view==='Sunflower')return buildSunflower(c,ring)
  if(view!=='Orbits')return
  c.fillStyle='#eafaff75';c.fillRect(-1.4,-444,2.8,363)
  for(const {r,color,size} of tracks){
@@ -1414,8 +1450,9 @@ function makeNebula(){
  }
  return [tint([49,156,174],[147,105,204]),tint([78,122,204],[183,93,172])]
 }
-const nebula=makeNebula()
+let nebula,stars
 function drawNebula(c,clock){
+ nebula??=makeNebula()
  const t=reduced.matches?0:clock
  const turn=4*starTurnSeconds
  const mix=.5-.5*Math.cos((t%480)*tau/480)
@@ -1427,6 +1464,7 @@ function drawNebula(c,clock){
  c.drawImage(nebula[1],-500,-500,1000,1000)
  c.restore()
 }
+let sceneryKey=''
 function buildSky(){
  const size=document.body.classList.contains('wide')?1600:1000
  if(sky.width!==size)sky.width=sky.height=size
@@ -1439,14 +1477,24 @@ function buildSky(){
   bg.rotate(tau/120);bg.fillStyle=j%5?'#badede42':'#badede90'
   bg.fillRect(-1,452,2,j%5?5:12)
  }
- palette=[['#55ead9','#ffb562'],['#84bfff','#ffd782'],['#c5a5ff','#63f4c8'],['#b49aff','#ff796e'],['#5bdcff','#cafa68'],['#ffafd5','#ffda8a'],['#aca4ff','#4cf2cb'],['#77dfff','#ffd391']][mode]
- // Cache stationary guides separately so stars always pass behind them.
- guides.width=guides.height=size
- const g=guides.getContext('2d')
- g.setTransform(size/1000,0,0,size/1000,size/2,size/2)
+ palette=palettes[mode]
  tracks=settled=layout(visualRatio).flat()
  morphKey=''
- drawGuides(g)
+ const key=[view,seed,mode,size].join('/')
+ if(view==='Galaxy')return prepareGalaxy(key,size)
+ galaxyField=previousGalaxy=null
+ if(sceneryKey===key&&view==='Aurora')return
+ sceneryKey=key
+ if(view==='Harmonograph')return
+ // Separate layers let the sunflower rings turn independently.
+ const layers=view==='Sunflower'?[guides,innerGuides]:[guides]
+ layers.forEach((layer,ring)=>{
+  layer.width=layer.height=size
+  const g=layer.getContext('2d')
+  g.setTransform(size/1000,0,0,size/1000,size/2,size/2)
+  if(view==='Aurora')buildLandscape(g)
+  else drawGuides(g,ring)
+ })
 }
 // Keep the note targets visible even when a bob crosses them.
 function bead(c,x,y,r,color,hit=0){
@@ -1591,8 +1639,9 @@ function spiralPoint(track,u){
  const angle=dir*(tau*offset+Math.PI/2*Math.log(r/end)/Math.log(phi))
  return [r*Math.sin(angle),-r*Math.cos(angle)]
 }
-function buildSunflower(c){
+function buildSunflower(c,ring){
  for(const track of tracks){
+  if(track.i!==ring)continue
   const {color,size}=track
   if(size<.01)continue
   c.beginPath()
@@ -1609,8 +1658,23 @@ function buildSunflower(c){
  }
 }
 let musicMeter,meterSamples,auraLevel=0,lastMeterTime=0
+// This analyser is a side branch. Leave the audible music -> master path intact.
+function syncVisualMeter(){
+ if(!music)return
+ if(visualsActive()&&!reduced.matches&&ac.createAnalyser){
+  if(musicMeter)return
+  musicMeter=ac.createAnalyser()
+  musicMeter.fftSize=2048
+  meterSamples=new Float32Array(musicMeter.fftSize)
+  music.connect(musicMeter)
+ }else if(musicMeter){
+  music.disconnect(musicMeter)
+  musicMeter=meterSamples=null
+ }
+ auraLevel=lastMeterTime=0
+}
 function musicGlow(){
- if(!playing||!musicMeter||reduced.matches)return 0
+ if(!playing||!musicMeter?.getFloatTimeDomainData||reduced.matches)return 0
  musicMeter.getFloatTimeDomainData(meterSamples)
  let energy=0
  for(const sample of meterSamples)energy+=sample*sample
@@ -1624,6 +1688,7 @@ function musicGlow(){
 }
 let bodySeed,bodyKind,bodySwap=null
 $('#cycleBody').onclick=()=>{
+ if(!visualsActive())return
  if(bodySwap)bodySwap.pending++
  else bodySwap={start:performance.now(),pending:1}
  if(!playing&&!manual){
@@ -1806,23 +1871,41 @@ function drawSunflowerComet(c,track,u,pass){
  c.restore()
 }
 function drawSunflower(c,phase,clock){
- // Animate separately from the cached spiral guides.
- drawCelestialBody(c,clock)
+ // Keep the sky and central body independent of the rotating tracks.
+ const spin=reduced.matches?0:-tau*clock/90
+ for(const ring of [0,1]){
+  c.save()
+  c.rotate(ring?-spin:spin)
+  if(tracks===settled)c.drawImage(ring?innerGuides:guides,-500,-500,1000,1000)
+  else drawGuides(c,ring)
+  c.restore()
+ }
  const match=current.every(Boolean)&&Math.abs(current[0].at-current[1].at)<.01
- if(match){
-  const glow=noteGlow(0,0,clock)
-  if(glow>.02){
-   c.globalAlpha=glow;c.fillStyle='#fffae2'
-   c.fillRect(-3,-396,6,396-416/phi-20)
-   arc(c,55,0,tau,'#fff5cf',4)
-   c.globalAlpha=1
-  }
+ const glow=match?noteGlow(0,0,clock):0
+ if(glow>.02){
+  // Trim the chord at both rings and pass behind the central body.
+  const x=416*Math.sin(spin),y=-416*Math.cos(spin)
+  const dx=-x/phi-x,dy=y/phi-y,trim=20/Math.hypot(dx,dy)
+  c.globalAlpha=glow
+  c.beginPath()
+  c.moveTo(x+dx*trim,y+dy*trim)
+  c.lineTo(-x/phi-dx*trim,y/phi-dy*trim)
+  c.strokeStyle='#fffae2';c.lineWidth=6;c.stroke()
+  c.globalAlpha=1
+ }
+ drawCelestialBody(c,clock)
+ if(glow>.02){
+  c.globalAlpha=glow
+  arc(c,55,0,tau,'#fff5cf',4)
+  c.globalAlpha=1
  }
  for(const track of tracks){
   const {i,step,offset,color,size}=track
   if(size<.01)continue
   const u=((phase+1-offset)%1)*size
   const hit=noteGlow(i,step,clock)
+  c.save()
+  c.rotate(track.dir*spin)
   if(!reduced.matches&&on('#rhythm'))drawSunflowerComet(c,track,u,Math.floor(phase-offset))
   if(hit>.025){
    const [x,y]=spiralPoint(track,1)
@@ -1832,22 +1915,397 @@ function drawSunflower(c,phase,clock){
    arcAt(c,x,y,22+(1-hit)*16,color,4)
    c.globalAlpha=1
   }
+  c.restore()
  }
 }
-function drawSky(clock){
+// A faster pendulum makes a longer curve. Take a whole number of laps
+// every eight bars so the pen meets the same point at ratio changes.
+const penDistances=new Float64Array(97)
+function penAngle(p,q,phase,sway){
+ const n=Math.floor(p),laps=Math.round(12/n)+(p-n)*(Math.round(12/(n+1))-Math.round(12/n))
+ const turns=(phase-8*Math.round(phase/8))*laps/8
+ // Each lobe has the same arc length. Invert one sampled distance curve
+ // to move evenly through the tight bends as well as the long crossings.
+ const a=248*p,b=171*q,count=penDistances.length-1
+ for(let i=1;i<=count;i++){
+  const speed=Math.sqrt(a*a+b*b-2*a*b*Math.cos(tau*(i-.5)/count))
+  penDistances[i]=penDistances[i-1]+speed
+ }
+ const distance=penDistances[count]
+ const start=Math.abs(sway)*count/tau,k=Math.floor(start)
+ const offset=-Math.sign(sway)*(penDistances[k]+(start-k)*(penDistances[k+1]-penDistances[k]))/distance
+ const lobes=turns*(p+q)+offset,whole=Math.floor(lobes)
+ const target=(lobes-whole)*distance
+ let j=1
+ while(j<count&&penDistances[j]<target)j++
+ const fraction=(target-penDistances[j-1])/(penDistances[j]-penDistances[j-1])
+ return (tau*(whole+(j-1+fraction)/count)+sway)/(p+q)
+}
+// Round off both ends of each pulse and soften closely spaced accents.
+function rhythmAccent(i,clock){
+ const hit=current[i]
+ if(!hit||reduced.matches||!on('#rhythm'))return 0
+ const interval=barAt(clock).cycle/ratios[visualRatio][i]
+ const age=clock-hit.at,duration=Math.min(.5,interval*.95)
+ if(age<0||age>=duration)return 0
+ const rise=Math.min(.075,duration*.32)
+ const u=age<rise?age/rise:(duration-age)/(duration-rise)
+ return (.5-.5*Math.cos(Math.PI*u))*Math.min(1,interval/.38)
+}
+function drawHarmonicAccents(c,clock){
+ if(!on('#rhythm'))return
+ c.save()
+ c.lineCap='round'
+ for(let i=0;i<2;i++){
+  const pulse=rhythmAccent(i,clock)
+  const mid=i?0:Math.PI,span=.76+.34*pulse
+  c.globalAlpha=.22+.64*pulse
+  arc(c,61,mid-span,mid+span,palette[i],2.5+2.5*pulse)
+ }
+ c.restore()
+}
+// Walk backwards from the pen in equal distances, so the tail keeps its
+// length around bends. Reuse the same path positions for every trace.
+const tailSteps=40,tailDelay=16
+const tailAngles=new Float64Array(tailSteps+tailDelay+1)
+function samplePenTail(p,q,end,sway){
+ const a=248*p,b=171*q
+ const speed=u=>Math.sqrt(a*a+b*b-2*a*b*Math.cos((p+q)*u-sway))
+ tailAngles[0]=end
+ for(let k=1;k<tailAngles.length;k++){
+  const u=tailAngles[k-1]
+  tailAngles[k]=u-6/speed(u-3/speed(u))
+ }
+}
+// Fade the motion out toward the hub. Project onto the ink gradient so
+// the two rhythms favor opposite petals as the drawing slowly rotates.
+function petalScale(x,y,lead,reply){
+ const weight=Math.max(0,(x*x+y*y-120*120)/(419*419-120*120))
+ const blend=.5+.5*(.836*x+.549*y)/419
+ return 1+.068*weight*(lead+(reply-lead)*blend)
+}
+function drawPenTail(c,p,q,r,h,drift,age,sway,ink,lead,reply){
+ // Match the same lobe on the smaller curve, then let the light reach
+ // each successive line a little later. It fades as it travels inward.
+ // The two pendulum phases drift apart by drift + .45 * drift.
+ const shift=1.45*drift/(p+q),delay=tailDelay*age
+ const first=Math.floor(delay),f=delay-first
+ const length=tailSteps-12*age
+ c.beginPath()
+ for(let k=0;k<=length;k++){
+  const index=first+k
+  const u=tailAngles[index]*(1-f)+tailAngles[index+1]*f-shift
+  const x=r*Math.cos(p*u+drift)+h*Math.cos(sway-q*u-.45*drift)
+  const y=r*Math.sin(p*u+drift)+h*Math.sin(sway-q*u-.45*drift)
+  const scale=petalScale(x,y,lead,reply)
+  c.lineTo(x*scale,y*scale)
+  // Short overlapping strokes build a continuous taper along the curve.
+  if(k%2||!k)continue
+  const near=1-k/length
+  c.strokeStyle=ink
+  c.globalAlpha=age===0?.06*near:.078*near*(1-.78*age)
+  c.lineWidth=age===0?3+13*near:1.4+2.4*near
+  c.stroke()
+  if(age===0){
+   c.strokeStyle='#fff9e4'
+   c.globalAlpha=.10*near
+   c.lineWidth=1+6*near
+   c.stroke()
+  }
+ }
+}
+// Two counter-rotating pendulums drive a single pen. Each older trace
+// loses amplitude and drifts a little in phase, like a damped harmonograph.
+function drawHarmonograph(c,clock,phase){
+ const {time:t,level:light,beats}=updateLightMotion(clock)
+ const moving=on('#rhythm')&&!reduced.matches
+ const lead=moving?beats[0].pulse:0,reply=moving?beats[1].pulse:0
+ const p=tracks[0].count,q=tracks.find(track=>track.i===1).count
+ const steps=56*Math.ceil(p+q),turn=t*.048+seed%12*Math.PI/6
+ const traces=Math.min(20,Math.ceil(170/(p+q)))
+ const sway=.55*Math.sin(t*.21+seed)
+ c.save()
+ c.rotate(turn)
+ c.globalCompositeOperation='lighter'
+ const ink=c.createLinearGradient(-320,-210,320,210)
+ ink.addColorStop(0,palette[0]);ink.addColorStop(.47,'#94beff');ink.addColorStop(1,palette[1])
+ const end=penAngle(p,q,phase,sway)
+ samplePenTail(p,q,end,sway)
+ c.lineCap='round'
+ let x,y
+ for(let j=traces;j>=0;j--){
+  const age=j/traces
+  const r=248-65*age,h=171-106*age
+  const drift=age*(1.5+sway)
+  c.strokeStyle=ink
+  c.lineWidth=j===0?2.6:1.55
+  c.globalAlpha=j===0?.68:.09+.23*(1-age)+light*.09
+  c.beginPath()
+  for(let k=0;k<=steps;k++){
+   const u=end+tau*(k/steps-1)
+   const left=p*u+drift,right=-q*u+sway-drift*.45
+   x=r*Math.cos(left)+h*Math.cos(right)
+   y=r*Math.sin(left)+h*Math.sin(right)
+   const scale=petalScale(x,y,lead,reply)
+   x*=scale;y*=scale
+   c.lineTo(x,y)
+  }
+  c.stroke()
+  drawPenTail(c,p,q,r,h,drift,age,sway,ink,lead,reply)
+ }
+ c.globalAlpha=1
+ bead(c,x,y,9,'#fffae7')
+ c.restore()
+ drawHarmonicAccents(c,clock)
+ drawCelestialBody(c,clock,1,light)
+}
+
+// Visual randomness is local to each drawing and never affects composition.
+function sceneryRandom(salt){
+ let n=seed^salt
+ return ()=>((n=Math.imul(n,1664525)+1013904223)>>>0)/4294967296
+}
+// Spread the minority color evenly around the spiral, with one star and
+// one dust lane for each subdivision. Tighten the lanes on dense grids.
+function galaxyLayout(counts){
+ const total=counts[0]+counts[1],steps=[0,0]
+ const curl=5.7*Math.sqrt(2/total),width=(2/total)**.63
+ return Array.from({length:total},(_,slot)=>{
+  const i=Math.round((slot+1)*counts[1]/total)-Math.round(slot*counts[1]/total)
+  const step=steps[i]++
+  // A golden-ratio stagger avoids lining up the stars along one spoke.
+  return {i,step,angle:tau*slot/total,offset:(.28+i*.16+step/phi)%1,curl,width}
+ })
+}
+let galaxyField=null,previousGalaxy=null
+function prepareGalaxy(key,size){
+ const id=on('#rhythm')?visualRatio:-1
+ const sameSong=galaxyField?.key===key
+ if(sameSong&&galaxyField.id===id)return
+ previousGalaxy=sameSong&&playing&&!reduced.matches?galaxyField:null
+ const arms=galaxyLayout(id<0?[1,1]:ratios[id])
+ // Bake the dust once per ratio. Rotation and pulses only composite two layers.
+ const layers=palette.map((_,i)=>{
+  const canvas=document.createElement('canvas')
+  canvas.width=canvas.height=size
+  const g=canvas.getContext('2d')
+  g.setTransform(size/1000,0,0,size/1000,size/2,size/2)
+  for(const arm of arms)if(arm.i===i)buildGalaxyArm(g,arm,arms.length)
+  return canvas
+ })
+ galaxyField={key,id,arms,layers,start:galaxyMotion.time}
+}
+function galaxyAngle(u,arm){return arm.angle-arm.curl*Math.log(1+u*2.3)}
+function buildGalaxyArm(c,arm,total){
+ const {i,step,width}=arm
+ const random=sceneryRandom(6417+i*7993+step*3571),color=palette[i]
+ const spread=()=>random()+random()+random()-1.5
+ c.globalCompositeOperation='lighter'
+ // Diffuse gas, a fine dust lane, then individual stars and clusters.
+ for(let j=0;j<21000/total;j++){
+  const u=random(),r=38+383*u
+  const gas=j<960/total
+  const a=galaxyAngle(u,arm)+width*spread()*(gas?.62:.34)
+  const x=r*Math.cos(a)+spread()*26*width,y=r*Math.sin(a)+spread()*26*width
+  const fade=(1-u**4)*Math.min(1,.18+u*3)
+  if(gas){
+   const radius=(25+random()*60)*Math.sqrt(width)
+   const cloud=c.createRadialGradient(x,y,0,x,y,radius)
+   cloud.addColorStop(0,color+'18');cloud.addColorStop(1,color+'00')
+   c.globalAlpha=.48*fade
+   disc(c,x,y,radius,cloud)
+  }else{
+   const power=random()**5
+   c.globalAlpha=fade*(.21+.65*power)
+   disc(c,x,y,.6+1.75*power,j%4?color:'#fff7ed')
+   if(power>.94)disc(c,x,y,5,color+'28')
+  }
+ }
+}
+// Keep the dimmer local to the spiral. The sky and central body have
+// their own lighting, independent of the moving dust.
+const galaxyArmLight=.3
+function galaxyStream(c,arm,t,pulse,opacity){
+ const {i,offset,width}=arm
+ const u=(t/(i?12:10)+offset)%1
+ const color=palette[i],fade=opacity*Math.min(1,u*6,(1-u)*6)
+ const power=galaxyArmLight*fade*(.8+.2*pulse)
+ const r=38+383*u,a=galaxyAngle(u,arm)
+ const x=r*Math.cos(a),y=r*Math.sin(a)
+ // Keep the broad halo at the same light level as the dust.
+ const radius=54*Math.sqrt(width)
+ const halo=c.createRadialGradient(x,y,0,x,y,radius)
+ halo.addColorStop(0,color+'ab');halo.addColorStop(.24,color+'78')
+ halo.addColorStop(.58,color+'30');halo.addColorStop(1,color+'00')
+ c.globalAlpha=power
+ disc(c,x,y,radius,halo)
+ // Stroke the strands together so their shared tip can't build up glare.
+ c.beginPath()
+ const strands=Math.ceil(4*width)
+ for(let strand=-strands;strand<=strands;strand++){
+  const f=strand/strands
+  c.moveTo(x,y)
+  for(let k=0;k<=48;k++){
+   const s=k/48,v=Math.max(0,u-.24*s)
+   const bend=Math.sin(7*s+f*2.7-t*1.3)
+   const radius=38+383*v+s*width*(34+17*pulse)*(f+.68*bend)
+   const angle=galaxyAngle(v,arm)+s*width*.095*Math.cos(6*s+t+f*2)
+   c.lineTo(radius*Math.cos(angle),radius*Math.sin(angle))
+  }
+ }
+ const tail=c.createRadialGradient(x,y,0,x,y,210)
+ tail.addColorStop(0,color+'22');tail.addColorStop(.24,color+'91')
+ tail.addColorStop(1,color+'00')
+ c.strokeStyle=tail;c.lineWidth=2.3;c.stroke()
+ // Give just the moving star a distinct, colored center.
+ const star=c.createRadialGradient(x,y,0,x,y,8)
+ star.addColorStop(0,color);star.addColorStop(.62,color+'ee')
+ star.addColorStop(1,color+'00')
+ c.globalAlpha=fade*(.74+.07*pulse)
+ disc(c,x,y,8,star)
+}
+// Integrate only displayed time. Audio timestamp corrections, seeking and
+// returning from a hidden tab must not rotate the scene in a single frame.
+const galaxyMotion={time:0,last:null}
+function galaxyTime(stamp,running){
+ const m=galaxyMotion
+ if(running&&m.last!==null)m.time+=Math.max(0,Math.min(40,stamp-m.last))*.001
+ m.last=running?stamp:null
+ return m.time
+}
+function galaxyRotation(t){
+ // Keep the turn small even for six-digit seeds and long sessions.
+ return (seed%tau+t*.037)%tau
+}
+function drawGalaxy(c,clock,t){
+ const {level:light,beats}=updateLightMotion(clock)
+ if(reduced.matches||!playing||t-galaxyField.start>=.9)previousGalaxy=null
+ const u=previousGalaxy?(t-galaxyField.start)/.9:1
+ const mix=u*u*(3-2*u)
+ c.save()
+ c.beginPath();c.arc(0,0,499,0,tau);c.clip()
+ c.rotate(-.42+.13*Math.sin(t*.057))
+ c.scale(1,.76+.06*Math.sin(t*.11))
+ c.rotate(galaxyRotation(t))
+ c.globalCompositeOperation='lighter'
+ for(let i=0;i<2;i++){
+  const alpha=galaxyArmLight*(.68+.12*light+.14*rhythmAccent(i,clock))
+  if(previousGalaxy){
+   c.globalAlpha=alpha*(1-mix)
+   c.drawImage(previousGalaxy.layers[i],-500,-500,1000,1000)
+  }
+  c.globalAlpha=alpha*mix
+  c.drawImage(galaxyField.layers[i],-500,-500,1000,1000)
+ }
+ c.globalAlpha=galaxyArmLight
+ const core=c.createRadialGradient(0,0,0,0,0,160)
+ core.addColorStop(0,'#fff4db88');core.addColorStop(.35,'#ffdab739');core.addColorStop(1,'#cba6ff00')
+ disc(c,0,0,160,core)
+ c.globalCompositeOperation='source-over'
+ if(previousGalaxy)for(const arm of previousGalaxy.arms)galaxyStream(c,arm,t,beats[arm.i].pulse,1-mix)
+ for(const arm of galaxyField.arms)galaxyStream(c,arm,t,beats[arm.i].pulse,mix)
+ c.restore()
+ drawCelestialBody(c,t,1.35,light)
+}
+
+const lakeY=188
+function buildLandscape(c){
+ const random=sceneryRandom(317)
+ const dusk=c.createLinearGradient(0,-260,0,lakeY)
+ dusk.addColorStop(0,'#14369200');dusk.addColorStop(.7,'#37559569');dusk.addColorStop(1,'#c795caaa')
+ c.fillStyle=dusk;c.fillRect(-500,-260,1000,lakeY+260)
+ // Layered ridgelines leave the sky open around the central planet.
+ for(let layer=0;layer<3;layer++){
+  c.fillStyle=['#273858','#142342','#070f22'][layer]
+  const phase=random()*tau
+  c.beginPath();c.moveTo(-500,lakeY)
+  let drift=0
+  for(let x=-500;x<=500;x+=2){
+   drift=.94*drift+random()*8-4
+   const y=80+layer*45-(.4-layer*.086)*Math.abs(x)+drift+
+    20*Math.sin(x*.026+phase)+9*Math.sin(x*.091+phase)
+   c.lineTo(x,Math.min(lakeY,y))
+   if(layer===2&&Math.abs(x)>155){
+    const h=(Math.abs(x)-155)*(.04+random()*.24)
+    c.lineTo(x+1,y-h);c.lineTo(x+2,y)
+   }
+  }
+  c.lineTo(500,lakeY);c.fill()
+ }
+ // Sample each curtain vertically from sky to hem.
+ innerGuides.width=8;innerGuides.height=512
+ const g=innerGuides.getContext('2d')
+ for(let i=0;i<2;i++){
+  const ray=g.createLinearGradient(0,0,0,512)
+  ray.addColorStop(0,'#7c56ff00')
+  ray.addColorStop(.36,i?'#ab68ff36':'#5a83fc28')
+  ray.addColorStop(.72,palette[i]+'91')
+  ray.addColorStop(.9,i?'#fcafffb0':'#54ffbeb8')
+  ray.addColorStop(.95,i?'#f6d9ffed':'#a1ffedee')
+  ray.addColorStop(1,palette[i]+'00')
+  g.fillStyle=ray;g.fillRect(i*4,0,4,512)
+ }
+}
+function drawAurora(c,clock){
+ const {time:t,level,beats}=updateLightMotion(clock)
+ c.save()
+ c.beginPath();c.arc(0,0,499,0,tau);c.clip()
+ c.drawImage(guides,-500,-500,1000,1000)
+ c.globalCompositeOperation='lighter'
+ for(let i=1;i>=0;i--){
+  const pulse=beats[i].pulse,dir=i?-1:1
+  for(let x=-470;x<=470;x+=2){
+   const u=x*dir/150,phase=u+t*.22+seed%37+i*2
+   const fold=phase+1.4*Math.sin(phase*.8-t*.45)
+   const hem=-99-70*i+57*Math.sin(u*1.7+t*.29+i)+33*Math.sin(fold*3)+13*Math.sin(fold*6)
+   const field=.52+.27*Math.sin(fold*2)+.21*Math.cos(u*4-t*.42)
+   const rays=.8+.11*Math.sin(x*.41+t*.6+fold*6)+.09*Math.sin(x*1.9-t*.92)
+   const height=(248+118*field+58*level)*(1+.14*Math.sin(fold*4)+.08*rays)
+   const fade=Math.min(1,(470-Math.abs(x))/110)
+   c.globalAlpha=fade*rays*(.22+.6*field)*(.71+.21*level+.36*pulse)
+   c.drawImage(innerGuides,i*4+1,0,2,512,x,hem-height,2,height)
+  }
+ }
+ c.globalCompositeOperation='source-over'
+ drawCelestialBody(c,clock,1.12,level)
+ // Mirror the painted sky in a single pass, then break up the reflection.
+ c.save()
+ c.translate(0,lakeY);c.scale(1,-.62);c.translate(0,-lakeY)
+ c.globalAlpha=.47
+ c.drawImage(sky,0,0,sky.width,sky.height*(lakeY+500)/1000,-500,-500,1000,500+lakeY)
+ c.restore()
+ const water=c.createLinearGradient(0,lakeY,0,500)
+ water.addColorStop(0,'#0a163548');water.addColorStop(1,'#020615ed')
+ c.fillStyle=water;c.fillRect(-500,lakeY,1000,500-lakeY)
+ for(let j=0;j<420;j++){
+  const y=j*73%311,x=(j*173%941)-470
+  const glint=Math.sin(x*.12+t*1.6+y)**2
+  c.globalAlpha=.07+.19*glint
+  c.fillStyle=j%3?'#050c1c':palette[j%2]
+  c.fillRect(x+5*glint,lakeY+y,5+y*.14,1+y*.006)
+ }
+ c.restore()
+}
+
+function drawSky(clock,stamp=performance.now()){
  const c=space,s=sky.width/1000
+ const inGalaxy=view==='Galaxy'
+ const backgroundTime=inGalaxy?galaxyTime(stamp,playing&&!reduced.matches):clock
  c.setTransform(s,0,0,s,sky.width/2,sky.width/2)
  c.globalCompositeOperation='copy'
  c.drawImage(backdrop,-500,-500,1000,1000)
  c.globalCompositeOperation='source-over'
- drawNebula(c,clock)
- drawStars(c,clock)
- drawComet(c,clock)
+ drawNebula(c,backgroundTime)
+ drawStars(c,backgroundTime)
+ drawComet(c,backgroundTime)
  if(view==='Ribbons')return drawRibbons(c,clock)
- if(tracks!==settled)drawGuides(c)
- else if(view==='Orbits'||view==='Sunflower')c.drawImage(guides,-500,-500,1000,1000)
  const phase=reduced.matches||!on('#rhythm')?0:phaseAt(clock)
+ if(view==='Harmonograph')return drawHarmonograph(c,clock,phase)
+ if(inGalaxy)return drawGalaxy(c,clock,backgroundTime)
+ if(view==='Aurora')return drawAurora(c,clock)
  if(view==='Sunflower')return drawSunflower(c,phase,clock)
+ if(tracks!==settled)drawGuides(c)
+ else if(view==='Orbits')c.drawImage(guides,-500,-500,1000,1000)
  if(view==='Bloom')return drawBloom(c,phase,clock)
  if(view==='Pendulums')return drawPendulums(c,phase,clock)
  let glow=0
@@ -1891,6 +2349,7 @@ function drawSky(clock){
 function describe(b,label){b.setAttribute('aria-label',label)}
 $('#style').onchange=function(){
  setVisual(this.selectedIndex)
+ if(!visualsActive())return
  buildSky()
  tracks=visualTracks(playing?position():base)
  if(!playing)drawSky(base)
@@ -1899,8 +2358,10 @@ $('#expand').onclick=function(){
  const wide=document.body.classList.toggle('wide')
  describe(this,wide?'Exit expanded view':'Expand visualizer')
  this.querySelector('path').setAttribute('d',wide?'M9 3v6H3m12-6v6h6M9 21v-6H3m12 6v-6h6':'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6')
- buildSky()
- if(!playing){tracks=visualTracks(base);drawSky(base)}
+ if(visualsActive()){
+  buildSky()
+  if(!playing){tracks=visualTracks(base);drawSky(base)}
+ }
  window.scrollTo(0,0)
 }
 document.addEventListener('keydown',e=>{
@@ -1912,9 +2373,9 @@ let frame
 // Sample the two edges once per angle. The strands between them converge
 // wherever the ribbon turns edge-on, creating the bright folds.
 const ribbonSteps=256,ribbonPoints=new Float32Array(ribbonSteps*4)
-const ribbonMotion={at:0,time:0,level:0,beats:[{attack:0,pulse:0},{attack:0,pulse:0}]}
-function updateRibbonMotion(clock){
- const motion=ribbonMotion
+const lightMotion={at:0,time:0,level:0,beats:[{attack:0,pulse:0},{attack:0,pulse:0}]}
+function updateLightMotion(clock){
+ const motion=lightMotion
  const elapsed=clock-motion.at
  const reset=reduced.matches||elapsed<-.1||elapsed>.5
  // Ignore small audio timestamp reversals and ease back after a late frame.
@@ -1940,7 +2401,7 @@ function updateRibbonMotion(clock){
  return motion
 }
 function drawRibbons(c,clock){
- const {time:t,level,beats}=updateRibbonMotion(clock)
+ const {time:t,level,beats}=updateLightMotion(clock)
  const lobes=3+(seed+mode)%3
  c.save()
  c.globalCompositeOperation='lighter'
@@ -1991,7 +2452,67 @@ function drawRibbons(c,clock){
   else disc(c,x,y,7*size,color+'a0')
  }
 }
-function animate(){
+function automaticVisuals(cores,memory,reduceMotion){
+ // An absent hardware hint says nothing about capacity. Measure actual frames too.
+ const limited=cores<=2||memory<=2||(cores<=4&&memory<=4)
+ return reduceMotion||slowDevice||limited?'minimal':'full'
+}
+// Require sustained pressure. A song change or a single expensive frame can
+// interrupt animation briefly. Once tripped, stay light for this page session.
+let lastFrame=null,sampledFrames=0,slowFrames=0
+function checkFrameRate(stamp,drawTime){
+ if(lastFrame!==null){
+  if(stamp-lastFrame>40||drawTime>16)slowFrames++
+  if(++sampledFrames===20){
+   slowDevice=slowFrames>=12
+   sampledFrames=slowFrames=0
+  }
+ }
+ lastFrame=stamp
+ if(slowDevice)applyVisualQuality()
+}
+function applyVisualQuality(){
+ const choice=visualQuality.value
+ let quality=choice==='auto'?automaticVisuals(navigator.hardwareConcurrency,navigator.deviceMemory,reduced.matches):choice
+ if(quality==='full'){
+  space??=sky.getContext('2d')
+  bg??=backdrop.getContext('2d')
+  if(!space||!bg){
+   quality='minimal'
+   visualQuality.options[1].disabled=true
+   if(choice==='full')visualQuality.value='minimal'
+  }
+ }
+ visualMode=quality
+ visualQuality.options[0].textContent=choice==='auto'&&quality==='minimal'?'Auto · Minimal':'Auto'
+ $('.art').dataset.visuals=quality
+ randomView.closest('label').hidden=quality!=='full'
+ if(quality!=='full'){
+  if(document.body.classList.contains('wide'))$('#expand').click()
+  // Release full-size backing stores, including cached wide-mode layers.
+  for(const layer of [sky,backdrop,guides,innerGuides])layer.width=layer.height=0
+  nebula=stars=galaxyField=previousGalaxy=null
+  sceneryKey=''
+ }
+ refreshVisuals()
+}
+function refreshVisuals(){
+ syncVisualMeter()
+ manual=bodySwap=null
+ galaxyMotion.last=null
+ if(bars.length)resetVisual()
+}
+visualQuality.onchange=()=>{
+ savePreference('visualQuality',visualQuality.value)
+ applyVisualQuality()
+}
+document.addEventListener('visibilitychange',refreshVisuals)
+reduced.addEventListener?.('change',applyVisualQuality)
+function animate(stamp){
+ frame=null
+ if(!visualsActive())return
+ const measure=playing&&stamp!==undefined&&visualQuality.value==='auto'
+ const start=measure?performance.now():0
  const now=playing ? (ac.getOutputTimestamp?.().contextTime ??
    ac.currentTime-(ac.outputLatency||0)-(ac.baseLatency||0)) : 0
  const clock=playing?Math.max(0,base+now-origin):base
@@ -2005,15 +2526,25 @@ function animate(){
    current[i]=hit
   }
  })
- drawSky(clock)
+ drawSky(clock,stamp)
+ if(measure)checkFrameRate(stamp,performance.now()-start)
+ if(!visualsActive())return
  if(playing||manual||bodySwap)frame=requestAnimationFrame(animate)
 }
 function resetVisual(){
  cancelAnimationFrame(frame)
- prepareBars()
+ frame=lastFrame=null
+ sampledFrames=slowFrames=0
  visualRatio=displayBar=-1
  hits.forEach(queue=>queue.length=0)
- animate()
+ if(visualsActive())animate()
+ else{
+  if(visualMode==='minimal'){
+   recordArt.style.setProperty('--lead',palettes[mode][0])
+   recordArt.style.setProperty('--reply',palettes[mode][1])
+  }
+  showBar(barAt(position()))
+ }
 }
 let music,isoTone,isoGain,pulse,modulation
 let drums,noise,pluckBus
@@ -2051,12 +2582,8 @@ function init(context=new AudioContext()){
  rainGain=ac.createGain();rainGain.gain.value=0
  shower.connect(rainGain).connect(master);shower.start()
  music=ac.createGain();music.connect(master)
- // Meter the music alone, excluding the rain and listening tones.
- musicMeter=ac.createAnalyser()
- musicMeter.fftSize=2048
- meterSamples=new Float32Array(musicMeter.fftSize)
- music.connect(musicMeter)
- auraLevel=lastMeterTime=0
+ musicMeter=meterSamples=null
+ syncVisualMeter()
  noise=ac.createBuffer(1,Math.ceil(.3*ac.sampleRate),ac.sampleRate)
  const data=noise.getChannelData(0)
  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
@@ -2463,7 +2990,7 @@ function schedule(pos=position()){
     if(low)note(pitch(chord+5),time,sustain,.064*low,.28,true)
     if(high)note(pitch(chord+7),time,sustain,.046*high,.38,true)
    }else{
-    hits[layer-1].push({time,at:base+time-origin,step,bar})
+    if(visualsActive())hits[layer-1].push({time,at:base+time-origin,step,bar})
     if(layer>lines())continue
     if(profile){
      if(!texture.selectedIndex){
@@ -2543,7 +3070,7 @@ function schedule(pos=position()){
 }
 function rebuild(start){
  const pos=typeof start==='number'?start:position()
- release();tune();resetVisual()
+ release();tune();prepareBars();resetVisual()
  if(!playing)return
  strips={}
  bus=ac.createGain()
@@ -2602,6 +3129,7 @@ const valMax=()=>Number(seek.max)
 const format=t=>[Math.floor(t/60),Math.floor(t%60)].map(n=>String(n).padStart(2,'0')).join(':')
 function progress(){
  seek.value=position();fill(seek);$('#elapsed').textContent=format(position())
+ if(visualMode!=='full'&&!document.hidden)showBar(barAt(position()))
 }
 function transport(t,run=playing){
  if(run){
@@ -2734,7 +3262,7 @@ ratios.forEach((pair,i)=>{
   ratio=i
   prepareBars()
   const clock=position(),bar=barAt(clock)
-  if(from!==bar.id&&!reduced.matches)
+  if(visualsActive()&&from!==bar.id&&!reduced.matches)
    manual={from,to:bar.id,start:performance.now(),cycle:playing?bar.cycle:12,phase:playing?(clock-bar.start)/bar.cycle:0}
   update();rebuild()
  }
@@ -2865,6 +3393,7 @@ randomView.onchange=()=>{
  try{localStorage.setItem('cadence.shuffle',randomView.checked?'1':'0')}catch{}
 }
 function setVisual(index){
+ galaxyMotion.last=null
  visual.selectedIndex=index
  view=visual.value
 }
@@ -2881,7 +3410,7 @@ function newSong(){
    }
   }
  }
- if(randomView.checked){
+ if(visualMode==='full'&&randomView.checked){
   const count=visual.options.length
   setVisual((visual.selectedIndex+1+Math.floor(Math.random()*(count-1)))%count)
  }
@@ -2924,7 +3453,7 @@ limits4[31]=21
 const limits5=[...limits4]
 limits5[1]=8
 limits5[31]=24
-const versionOf=record=>record.startsWith(':')?6:record.startsWith('^')?5:record.startsWith('@')?4:record.startsWith('!')?3:record.startsWith('~')?2:1
+const versionOf=record=>record.startsWith('*')?7:record.startsWith(':')?6:record.startsWith('^')?5:record.startsWith('@')?4:record.startsWith('!')?3:record.startsWith('~')?2:1
 const flags=(items,test)=>items.reduce((bits,item,i)=>bits|(test(item)<<i),0)
 const tick=x=>Number(x.step)||1
 // v6 wraps an unchanged v1-v5 song with a channel mask and only edited gains.
@@ -2942,7 +3471,7 @@ function mixRecord(record){
 function unpackMix(record){
  const end=record.indexOf('.')
  if(end<5||end>33||record[end+1]===':')throw Error()
- const data=unpackSong(record.slice(end+1))
+ const data=unpackBase(record.slice(end+1))
  const bytes=Array.from(atob(record.slice(1,end)),c=>c.charCodeAt(0))
  const [lo,hi,bits]=bytes,mask=lo+hi*256
  if(bytes.length<3||bits&&(!(bits&128)||(bits&3)===3))throw Error()
@@ -2968,6 +3497,9 @@ function snapshot(soundOnly=false){
  const digits=[seed,mode,ratio,...parts.map(id=>song[id]),
   flags(parts,id=>locked.has(id)),flags(checks,x=>x.checked),flags(switches,x=>on('#'+x.id)),
   ...menus.map(x=>soundOnly&&(x===visual||x.id==='duration')?0:x.selectedIndex),...sliders.map(x=>(val(x)-Number(x.min))/tick(x))]
+ // v7 uses a second bank of visuals in the same five-value menu digit.
+ const extended=digits[19]>=5
+ if(extended)digits[19]-=5
  const bounds=mode===AMBIENT?limits5:recipes.indexOf(profile)>=12?limits4:recipes.indexOf(profile)>=4?limits3:profile?limits2:limits
  if(profile)digits.push(recipes.indexOf(profile),Number(autoRecipe),texture.selectedIndex)
  let packed=1n
@@ -2975,12 +3507,23 @@ function snapshot(soundOnly=false){
  let bytes=''
  while(packed){bytes+=String.fromCharCode(Number(packed&255n));packed>>=8n}
  const name=soundOnly?seedTitle(seed):$('#songName').textContent
- return mixRecord((bounds===limits5?'^':bounds===limits4?'@':bounds===limits3?'!':profile?'~':'')+btoa(bytes)+(name===seedTitle(seed)?'':'|'+name))
+ const songRecord=(bounds===limits5?'^':bounds===limits4?'@':bounds===limits3?'!':profile?'~':'')+btoa(bytes)+(name===seedTitle(seed)?'':'|'+name)
+ return (extended?'*':'')+mixRecord(songRecord)
 }
 function unpackSong(record){
- if(typeof record!=='string'||record.length>115)throw Error()
- if(record.startsWith(':'))return unpackMix(record)
- if(record.length>80)throw Error()
+ if(typeof record!=='string')throw Error()
+ const extended=record.startsWith('*')
+ if(extended)record=record.slice(1)
+ if(record.length>115)throw Error()
+ const data=record.startsWith(':')?unpackMix(record):unpackBase(record)
+ if(extended){
+  data.indexes[4]+=5
+  if(data.indexes[4]>=visual.options.length)throw Error()
+ }
+ return data
+}
+function unpackBase(record){
+ if(record.length>80||versionOf(record)>5)throw Error()
  const version=versionOf(record),modern=version>1,bounds=version===5?limits5:version===4?limits4:version===3?limits3:modern?limits2:limits
  const [code,...suffix]=record.slice(modern?1:0).split('|')
  const bytes=atob(code)
@@ -3260,6 +3803,9 @@ function loadInitialSong(){
  if(recentSongs.length)openSong(recentSongs[0].data)
  else generate(0,false)
 }
+const savedQuality=readPreference('visualQuality')
+if(['auto','full','minimal','off'].includes(savedQuality))visualQuality.value=savedQuality
+applyVisualQuality()
 loadTones()
 loadInitialSong()
 refreshSaved()
@@ -3285,6 +3831,7 @@ const helpText={
  themeToggle:'Switch between light and dark themes.',
  headphones:'Use stereo headphones to hear the left and right tones separately.',
  style:'Choose how the two rhythms look. The sound stays the same.',
+ visualQuality:'Choose how much work goes into the visuals. Audio settings stay the same.',
  expand:'Give the animation the whole screen. Press Escape to return.',
  cycleBody:'Switch between the ringed planet, star and black hole.',
  wideShuffle:'Generate and play a new song in expanded view.',
@@ -3361,7 +3908,7 @@ const sounds=[
  'Bowed strings with a gradual attack.','An airy, sustained flute tone.'
 ]
 const helpValues={
- style:['Pulses travel around rings and meet at the top.','The rings orbit in opposite directions. Each dot lights up on its ribbon’s beat.','Petals mark the pulse positions. Matching pulses connect at the top.','Swinging spheres pass through the center on each pulse.','Seeds spiral toward rings that mark the two rhythms.'],
+ style:['Pulses travel around rings and meet at the top.','The rings orbit in opposite directions. Each dot lights up on its ribbon’s beat.','Petals mark the pulse positions. Matching pulses connect at the top.','Swinging spheres pass through the center on each pulse.','Seeds spiral toward rings that mark the two rhythms.','Two pendulums trace a figure shaped by the rhythm ratio.','Count the tails of each color to see the rhythm ratio.','Two curtains of light respond to the rhythms above a mountain lake.'],
  backing:['No chord accompaniment.','Long, blended chord tones.','Broken piano chords and low piano notes.'],
  source:['Choose each melody instrument separately.','Choose a pair of instruments with the Ensemble control.'],
  grooveStyle:['A punchy beat with a short bass sound.','A four-on-the-floor kick with slightly delayed offbeat notes.'],
@@ -3392,6 +3939,7 @@ const trackHelp={
 
 const tip=$('#controlTip')
 function optionHelp(el,i){
+ if(el===visualQuality)return ['Use static artwork on slower devices or when reduced motion is on.','Show the selected effect.','Keep a still record without animation or audio analysis.','Hide the artwork and stop visual effects.'][i]
  if(el.id==='goal'){
   if(!i)return 'Choose a listening goal or adjust both frequencies manually.'
   const [,left,diff]=goals[i-1]
